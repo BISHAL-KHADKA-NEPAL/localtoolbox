@@ -24,7 +24,7 @@
 - [x] Worker protocol (`src/lib/workers/protocol.ts`): run/**run-batch**/cancel/progress/result/error; static factory map in `client.ts`
 - [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
 
-**Next (in order: Split ✅ → Password Generator → Extract Audio → Reorder Pages)**
+**Next (in order: Split ✅ → Password Generator ✅ → Extract Audio → Reorder Pages)**
 - [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
 - [x] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
 - [x] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
@@ -35,7 +35,7 @@
 - [ ] Compress Image: add a **PNG compression test** (OxiPNG path: valid PNG output, ≤ input size, correct magic bytes)
 - [ ] Add an **offline test**: after first use of wasm tools, go offline and re-run — wasm must be served from Workbox runtime cache (CacheFirst on `*.wasm`), and assert `.wasm` files are NOT in the precache manifest
 - [ ] E2E-prove the OPFS large-output path (unit-tested only so far; needs a >64 MB output fixture or a lowered test threshold)
-- [ ] Remaining Phase 1 tools per PHASE1_TOOLS.md (28 base + 5 new PDF tools → 3 done + parser)
+- [ ] Remaining Phase 1 tools (base 28 + 5 new PDF tools → 5 done: Format JSON, Compress Image, Merge PDFs, Extract/Delete/Rotate/Split Pages, Password Generator)
 - [ ] Move heavy text processing (10 MB) to a Worker → un-skip WebKit large-input test
 - [ ] WebP support for Compress Image (`@jsquash/webp`)
 - [ ] Pagefind search index + client search wiring
