@@ -71,6 +71,7 @@ test.describe('Privacy: No external network requests', () => {
     const tools = [
       { category: 'text', tool: 'format-json', shell: 'text' },
       { category: 'images', tool: 'compress', shell: 'file' },
+      { category: 'pdfs', tool: 'merge', shell: 'batch' },
     ];
 
     for (const { category, tool, shell } of tools) {

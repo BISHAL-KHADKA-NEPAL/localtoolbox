@@ -17,11 +17,13 @@ import type { WorkerRequest, WorkerResponse } from './protocol';
 const workerFactories: Record<string, () => Worker> = {
   'images/compress': () =>
     new Worker(new URL('../../tools/images/compress/worker.ts', import.meta.url), { type: 'module' }),
+  'pdfs/merge': () =>
+    new Worker(new URL('../../tools/pdfs/merge/worker.ts', import.meta.url), { type: 'module' }),
 };
 
 export interface RunInWorkerOptions {
   readonly signal?: AbortSignal;
-  readonly onProgress?: (progress: number, stage?: string) => void;
+  readonly onProgress?: (progress: number, stage?: string, currentFile?: number, totalFiles?: number) => void;
 }
 
 export interface RunInWorkerResult {
@@ -34,16 +36,16 @@ export function hasWorker(category: string, slug: string): boolean {
   return `${category}/${slug}` in workerFactories;
 }
 
-/**
- * Run a tool's process inside its worker.
- * Rejects with an AbortError-shaped Error when `signal` aborts.
- */
-export function runInWorker(
+interface JobHooks {
+  signal?: AbortSignal;
+  onProgress?: RunInWorkerOptions['onProgress'];
+}
+
+function runWithWorker(
   category: string,
   slug: string,
-  file: File,
-  options: Record<string, unknown>,
-  { signal, onProgress }: RunInWorkerOptions = {},
+  makeMessage: (id: string) => WorkerRequest,
+  hooks: JobHooks,
 ): Promise<RunInWorkerResult> {
   const factory = workerFactories[`${category}/${slug}`];
   if (!factory) {
@@ -56,6 +58,7 @@ export function runInWorker(
   return new Promise<RunInWorkerResult>((resolve, reject) => {
     let settled = false;
     let cancelRequested = false;
+    const { signal, onProgress } = hooks;
 
     const cleanup = () => {
       worker.terminate();
@@ -90,7 +93,7 @@ export function runInWorker(
       if (msg.id !== id) return;
       switch (msg.type) {
         case 'progress':
-          onProgress?.(msg.value, msg.stage);
+          onProgress?.(msg.value, msg.stage, msg.currentFile, msg.totalFiles);
           break;
         case 'result':
           if (settled) return;
@@ -115,7 +118,33 @@ export function runInWorker(
       fail(new Error(event.message || 'Worker crashed'));
     };
 
-    const runMsg: WorkerRequest = { id, type: 'run', file, options };
-    worker.postMessage(runMsg);
+    worker.postMessage(makeMessage(id));
   });
+}
+
+/**
+ * Run a single-file tool inside its worker.
+ * Rejects with an AbortError-shaped Error when `signal` aborts.
+ */
+export function runInWorker(
+  category: string,
+  slug: string,
+  file: File,
+  options: Record<string, unknown>,
+  hooks: RunInWorkerOptions = {},
+): Promise<RunInWorkerResult> {
+  return runWithWorker(category, slug, (id) => ({ id, type: 'run', file, options }), hooks);
+}
+
+/**
+ * Run a batch tool inside its worker (many files → single or many outputs).
+ */
+export function runBatchInWorker(
+  category: string,
+  slug: string,
+  files: readonly File[],
+  options: Record<string, unknown>,
+  hooks: RunInWorkerOptions = {},
+): Promise<RunInWorkerResult> {
+  return runWithWorker(category, slug, (id) => ({ id, type: 'run-batch', files: [...files], options }), hooks);
 }

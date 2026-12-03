@@ -12,12 +12,20 @@ export interface RunRequest {
   file: File;
 }
 
+/** Batch tools (e.g., Merge PDFs) send many files in one job */
+export interface RunBatchRequest {
+  id: string;
+  type: 'run-batch';
+  options: Record<string, unknown>;
+  files: File[];
+}
+
 export interface CancelRequest {
   id: string;
   type: 'cancel';
 }
 
-export type WorkerRequest = RunRequest | CancelRequest;
+export type WorkerRequest = RunRequest | RunBatchRequest | CancelRequest;
 
 export interface ProgressResponse {
   id: string;
@@ -26,6 +34,9 @@ export interface ProgressResponse {
   value: number;
   /** Optional human-readable stage label (e.g., "Encoding") */
   stage?: string;
+  /** For batch jobs: 1-based current file and total */
+  currentFile?: number;
+  totalFiles?: number;
 }
 
 export interface ResultResponse {
