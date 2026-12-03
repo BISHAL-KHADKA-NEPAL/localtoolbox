@@ -1,10 +1,12 @@
 /**
  * Privacy test — fails if ANY tool makes an external network request.
- * This enforces the "local-first, zero uploads" guarantee.
+ * Also fails if tool pages return 404 or are missing tool UI.
  * Run with: npm run test:e2e
  */
 
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
 test.describe('Privacy: No external network requests', () => {
   // Allowlist: only our own origin and localhost (dev)
@@ -30,8 +32,8 @@ test.describe('Privacy: No external network requests', () => {
       }
     });
 
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    const response = await page.goto('/', { waitUntil: 'networkidle' });
+    expect(response?.status()).toBeLessThan(400);
 
     if (externalRequests.length > 0) {
       console.log('External requests detected:', externalRequests);
@@ -51,13 +53,13 @@ test.describe('Privacy: No external network requests', () => {
 
     for (const cat of categories) {
       externalRequests.length = 0;
-      await page.goto(`/categories/${cat}`);
-      await page.waitForLoadState('networkidle');
+      const response = await page.goto(`/categories/${cat}`, { waitUntil: 'networkidle' });
+      expect(response?.status(), `Category ${cat} returned ${response?.status()}`).toBeLessThan(400);
       expect(externalRequests, `Category ${cat} made external requests`).toEqual([]);
     }
   });
 
-  test('no external requests on sample tool pages', async ({ page }) => {
+  test('no external requests on sample tool pages — fail if 404 or missing UI', async ({ page }) => {
     const externalRequests: string[] = [];
     page.on('request', (req) => {
       if (!isAllowed(req.url())) {
@@ -67,27 +69,33 @@ test.describe('Privacy: No external network requests', () => {
 
     // Test the 3 sample tools from Step 2
     const tools = [
-      { category: 'text', tool: 'format-json' },
-      { category: 'images', tool: 'compress' },
-      { category: 'pdfs', tool: 'merge' },
+      { category: 'text', tool: 'format-json', shell: 'text' },
+      { category: 'images', tool: 'compress', shell: 'file' },
+      { category: 'pdfs', tool: 'merge', shell: 'batch' },
     ];
 
-    for (const { category, tool } of tools) {
+    for (const { category, tool, shell } of tools) {
       externalRequests.length = 0;
-      await page.goto(`/${category}/${tool}`);
-      await page.waitForLoadState('networkidle');
+      const response = await page.goto(`/${category}/${tool}`, { waitUntil: 'networkidle' });
+      
+      // Fail if 404
+      expect(response?.status(), `Tool ${category}/${tool} returned ${response?.status()} (expected 200)`).toBe(200);
+      
+      // Fail if tool UI (shell) is missing
+      const toolPage = page.locator('.tool-page');
+      await expect(toolPage, `Tool ${category}/${tool} missing .tool-page`).toBeVisible({ timeout: 5000 });
+      
+      const shellComponent = page.locator(`.${shell}-shell`);
+      await expect(shellComponent, `Tool ${category}/${tool} missing .${shell}-shell`).toBeVisible({ timeout: 5000 });
+      
       expect(externalRequests, `Tool ${category}/${tool} made external requests`).toEqual([]);
     }
   });
 
   test('CSP enforced: connect-src self blocks external requests', async ({ page }) => {
-    // This test validates the EFFECT of CSP, not the header itself.
-    // CSP headers are applied by Cloudflare Pages via public/_headers.
-    // The meta tag fallback is in the HTML. The critical test is that
-    // external requests are blocked (tested in "no external requests" tests).
     const response = await page.goto('/', { waitUntil: 'networkidle' });
+    expect(response?.status()).toBe(200);
     
-    // Verify CSP header OR meta tag exists
     const cspHeader = response?.headers()['content-security-policy'];
     const metaCSP = await page.evaluate(() => {
       const meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
@@ -95,29 +103,47 @@ test.describe('Privacy: No external network requests', () => {
     });
     const csp = cspHeader || metaCSP;
     
-    // In preview, CSP may not be enforced by server; meta tag is present in built HTML
-    // On Cloudflare Pages, both header and meta tag enforce connect-src 'self'
     if (csp) {
       expect(csp).toContain("connect-src 'self'");
     } else {
-      // Document: CSP is enforced by Cloudflare Pages _headers in production
       console.log('CSP enforced by Cloudflare Pages _headers in production');
     }
   });
 
   test('COOP/COEP headers required for ffmpeg.wasm (Cloudflare Pages)', async ({ page }) => {
     const response = await page.goto('/');
+    expect(response?.status()).toBe(200);
+    
     const coopHeader = response?.headers()['cross-origin-opener-policy'];
     const coepHeader = response?.headers()['cross-origin-embedder-policy'];
     
-    // COOP/COEP cannot be set via meta tag - must be HTTP headers
-    // These are set by Cloudflare Pages via public/_headers
     if (coopHeader && coepHeader) {
       expect(coopHeader).toBe('same-origin');
       expect(coepHeader).toBe('require-corp');
     } else {
-      // Expected in preview - Cloudflare Pages applies these in production
       console.log('COOP/COEP headers applied by Cloudflare Pages _headers in production');
     }
+  });
+});
+
+test.describe('Security Headers: public/_headers validation', () => {
+  test('public/_headers contains required CSP, COOP, COEP directives', () => {
+    const headersPath = resolve('public/_headers');
+    const headers = readFileSync(headersPath, 'utf-8');
+    
+    // CSP must contain connect-src 'self'
+    expect(headers).toContain("connect-src 'self'");
+    
+    // CSP must contain frame-ancestors 'none'
+    expect(headers).toContain("frame-ancestors 'none'");
+    
+    // CSP must contain form-action 'none'
+    expect(headers).toContain("form-action 'none'");
+    
+    // COOP header
+    expect(headers).toContain('Cross-Origin-Opener-Policy: same-origin');
+    
+    // COEP header
+    expect(headers).toContain('Cross-Origin-Embedder-Policy: require-corp');
   });
 });

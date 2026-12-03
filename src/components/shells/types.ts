@@ -66,11 +66,13 @@ export interface FileShellConfig {
 }
 
 /** ============================================
- *  SHELL 3: BatchShell — Multiple files → Single output
+ *  SHELL 3: BatchShell — Multiple files → Single output OR Many-to-many
  *  ============================================
- *  Use for: Combining multiple files into one (merge PDFs, create ZIP, sprite sheet).
+ *  Use for: Combining multiple files into one (merge PDFs, create ZIP, sprite sheet)
+ *           OR batch converting each file independently (20 images in → 20 WebP out).
  *  Example: "Merge PDFs" — drop 5 PDFs, reorder, get single merged PDF.
- *  UI: Multi-file dropzone, drag-to-reorder, combined progress, single download.
+ *           "Batch Convert" — drop 20 images, get 20 WebP files as ZIP.
+ *  UI: Multi-file dropzone, drag-to-reorder, combined progress, single/multi download.
  *  Island: Sortable list (Svelte), batch options, combined progress.
  */
 
@@ -81,6 +83,10 @@ export interface BatchShellConfig extends FileShellConfig {
   outputNameTemplate: string;
   /** Whether to show per-file options (advanced) */
   perFileOptions?: boolean;
+  /** Output mode: 'single' (merge) or 'many' (batch convert each file) */
+  outputMode: 'single' | 'many';
+  /** For 'many' mode: output format for each file */
+  manyOutputFormat?: 'original' | 'webp' | 'jpeg' | 'png' | 'pdf' | string;
 }
 
 /** ============================================

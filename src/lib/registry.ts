@@ -111,7 +111,7 @@ export interface FileShellConfig {
   options: readonly OptionDef[];
 }
 
-/** Configuration for BatchShell — multiple files in, single output */
+/** Configuration for BatchShell — multiple files in, single output OR many-to-many */
 export interface BatchShellConfig extends FileShellConfig {
   /** Allow user to reorder files before processing */
   allowReorder: boolean;
@@ -119,6 +119,10 @@ export interface BatchShellConfig extends FileShellConfig {
   outputNameTemplate: string;
   /** Whether to show per-file options (advanced) */
   perFileOptions?: boolean;
+  /** Output mode: 'single' (merge) or 'many' (batch convert each file) */
+  outputMode: 'single' | 'many';
+  /** For 'many' mode: output format for each file */
+  manyOutputFormat?: 'original' | 'webp' | 'jpeg' | 'png' | 'pdf' | string;
 }
 
 /** Configuration for GeneratorShell — options in, generated asset out */
@@ -206,66 +210,54 @@ export const ToolMetaSchema = z.object({
   related: z.array(z.string()).optional(),
 });
 
-/** Input/output types for process functions */
-export interface TextToolInput {
-  text: string;
-  options: Record<string, unknown>;
-}
+/**
+ * Process function contract — takes File/Blob + options, returns Blobs.
+ * 
+ * Non-programmer summary: Every tool's process.ts exports a `process` function
+ * that receives the input file(s) and user options, and returns the output file(s).
+ * It runs in a Web Worker for heavy tools (images, video, large files).
+ * 
+ * Worker loading:
+ * - Tool author sets `dependencies.worker: true` in meta.ts
+ * - Shell creates a Worker from `../../../tools/${category}/${slug}/worker.ts`
+ * - Worker loads WASM modules via dynamic import (e.g., `@jsquash/mozjpeg`)
+ * - Shell streams File → Worker via MessageChannel, gets Blob back
+ * - For very large files (>100MB), streams directly to OPFS
+ */
 
-export interface TextToolOutput {
-  text: string;
-  meta?: Record<string, unknown>;
-}
-
-export interface FileToolInput {
-  files: readonly File[];
-  options: Record<string, unknown>;
-}
-
-export interface FileToolOutput {
-  files: readonly { name: string; blob: Blob; mime: string }[];
-  meta?: Record<string, unknown>;
-}
-
-export interface BatchToolInput {
-  files: readonly File[];
-  options: Record<string, unknown>;
-}
-
-export interface BatchToolOutput {
-  files: readonly { name: string; blob: Blob; mime: string }[];
-  meta?: Record<string, unknown>;
-}
-
-export interface GeneratorToolInput {
-  options: Record<string, unknown>;
-}
-
-export interface GeneratorToolOutput {
-  files: readonly { name: string; blob: Blob; mime: string }[];
-  meta?: Record<string, unknown>;
-}
-
-/** Process function signatures — pure async functions, no side effects */
-export type ProcessFn<
-  TInput extends TextToolInput | FileToolInput | BatchToolInput | GeneratorToolInput,
-  TOutput extends TextToolOutput | FileToolOutput | BatchToolOutput | GeneratorToolOutput
-> = (input: {
-  /** Input data (text, files, or options) */
-  readonly input: TInput;
-  /** AbortSignal for cancellation */
+/** Text in → Text out (formatters, converters, generators) */
+export type TextProcessFn = (input: {
+  readonly text: string;
+  readonly options: Readonly<Record<string, unknown>>;
   readonly signal: AbortSignal;
-  /** Progress callback (0 to 1) */
-  readonly reportProgress: (progress: number) => void;
-  /** Console-like logging (captured in dev, no-op in prod) */
-  readonly log: (message: string, data?: unknown) => void;
-}) => Promise<TOutput>;
+  readonly onProgress: (progress: number) => void;
+}) => Promise<{ readonly text: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
-/** Shell-specific process types */
-export type TextProcessFn = ProcessFn<TextToolInput, TextToolOutput>;
-export type FileProcessFn = ProcessFn<FileToolInput, FileToolOutput>;
-export type BatchProcessFn = ProcessFn<BatchToolInput, BatchToolOutput>;
-export type GeneratorProcessFn = ProcessFn<GeneratorToolInput, GeneratorToolOutput>;
+/** File in → File out (compress, resize, convert, hash) */
+export type FileProcessFn = (input: {
+  readonly file: File;
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+  readonly onProgress: (progress: number) => void;
+}) => Promise<{ readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }>;
+
+/** Multiple files in → Single output (merge) OR Many-to-many (batch convert each) */
+export type BatchProcessFn = (input: {
+  readonly files: readonly File[];
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+  readonly onProgress: (progress: number, currentFile?: number, totalFiles?: number) => void;
+}) => Promise<
+  | { readonly mode: 'single'; readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }
+  | { readonly mode: 'many'; readonly results: readonly { readonly file: File; readonly blob: Blob; readonly mime: string }[]; readonly meta?: Readonly<Record<string, unknown>> }
+>;
+
+/** Options in → Generated asset out (placeholder, QR, gradient, password) */
+export type GeneratorProcessFn = (input: {
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+  readonly onProgress: (progress: number) => void;
+}) => Promise<{ readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
 /** Union of all process function types */
 export type AnyProcessFn = TextProcessFn | FileProcessFn | BatchProcessFn | GeneratorProcessFn;

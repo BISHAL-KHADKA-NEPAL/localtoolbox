@@ -27,11 +27,13 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{html,js,css,wasm,woff2,png,svg,ico,json,map}'],
+        // Don't precache .wasm files (large ffmpeg.wasm ~20MB+); cache on first use
+        globPatterns: ['**/*.{html,js,css,woff2,png,svg,ico,json,map}'],
         maximumFileSizeToCacheInBytes: 50 * 1024 * 1024, // 50 MB
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/wasm/'),
+            // Cache WASM modules on first use (ffmpeg.wasm, @jsquash/*, wasm-vips, sql.js)
+            urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'wasm-modules',
