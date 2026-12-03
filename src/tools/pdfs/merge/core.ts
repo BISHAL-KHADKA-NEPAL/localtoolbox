@@ -6,6 +6,9 @@
  */
 
 import { PDFDocument } from 'pdf-lib';
+// Worker-side runtime imports must be RELATIVE — the '@/' alias does not
+// resolve inside Vite worker bundles (type-only imports are erased, so they're fine).
+import { classifyPdfError as sharedClassifyPdfError } from '../../../lib/core/pdf';
 
 export interface MergeCoreInput {
   readonly files: readonly File[];
@@ -35,11 +38,9 @@ function checkAborted(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException('Operation cancelled', 'AbortError');
 }
 
-/** Classify a load failure into a user-facing reason */
+// classifyPdfError moved to src/lib/core/pdf.ts (shared by all PDF tools)
 export function classifyPdfError(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (/encrypt/i.test(msg)) return 'Encrypted PDF — password-protected files cannot be merged';
-  return 'Not a valid PDF file (corrupt or wrong format)';
+  return sharedClassifyPdfError(err, 'merged');
 }
 
 export async function mergePdfs({

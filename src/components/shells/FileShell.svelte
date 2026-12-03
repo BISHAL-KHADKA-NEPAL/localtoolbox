@@ -107,9 +107,11 @@
               items = items.map((it, idx) => (idx === i ? { ...it, progress: p, stage } : it));
             },
           });
-          const base = item.file.name.replace(/\.[^.]+$/, '');
-          const ext = result.mime === 'image/jpeg' ? 'jpg' : result.mime.split('/')[1]?.replace('jpeg', 'jpg') || 'bin';
-          const saved = await saveOutput(result.blob, `${base}-compressed.${ext}`);
+          const meta = (result.meta ?? {}) as Record<string, unknown>;
+          const outName = typeof meta.outputName === 'string' && meta.outputName
+            ? meta.outputName
+            : `${item.file.name.replace(/\.[^.]+$/, '')}-output.${extFromMime(result.mime)}`;
+          const saved = await saveOutput(result.blob, outName);
           items = items.map((it, idx) => (idx === i ? { ...it, progress: 1, saved } : it));
         } catch (e) {
           const aborted = e instanceof DOMException && e.name === 'AbortError';
@@ -134,6 +136,12 @@
     const opts: Record<string, unknown> = {};
     for (const opt of meta.config.options) opts[opt.key] = optionValues[opt.key];
     return opts;
+  }
+
+  function extFromMime(mime: string): string {
+    if (mime === 'image/jpeg') return 'jpg';
+    if (mime === 'application/pdf') return 'pdf';
+    return mime.split('/')[1]?.replace('jpeg', 'jpg') || 'bin';
   }
 
   let optionValues = $state<Record<string, unknown>>({});

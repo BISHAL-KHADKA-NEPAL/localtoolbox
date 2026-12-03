@@ -34,12 +34,14 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       signal: controller.signal,
       onProgress: (value, stage) => post({ id, type: 'progress', value, stage }),
     });
+    const base = file.name.replace(/\.[^.]+$/, '');
+    const ext = result.mime === 'image/jpeg' ? 'jpg' : 'png';
     post({
       id,
       type: 'result',
       blob: result.blob,
       mime: result.mime,
-      meta: result.meta,
+      meta: { ...result.meta, outputName: `${base}-compressed.${ext}` },
     });
   } catch (err) {
     const cancelled = controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError');
