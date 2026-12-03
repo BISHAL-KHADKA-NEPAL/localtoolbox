@@ -1,8 +1,8 @@
 # License Audit
 
-Generated: 2026-12-03T20:23:41.924Z
+Generated: 2026-12-03T20:42:22.953Z
 
-Total packages: 22
+Total packages: 23
 Flagged (AGPL/GPL): 0
 Unknown/Other: 0
 
@@ -24,6 +24,7 @@ Unknown/Other: 0
 | idb | 8.0.4 | ISC | [link](git://github.com/jakearchibald/idb.git) |
 | pagefind | 1.6.0 | MIT | [link](https://github.com/Pagefind/pagefind) |
 | pdf-lib | 1.17.1 | MIT | [link](https://pdf-lib.js.org) |
+| pdfjs-dist | 6.5.438 | Apache-2.0 | [link](git+https://github.com/mozilla/pdf.js.git) |
 | prettier | 3.10.2 | MIT | [link](https://prettier.io) |
 | prettier-plugin-astro | 0.14.1 | MIT | [link](https://github.com/withastro/prettier-plugin-astro.git) |
 | prettier-plugin-svelte | 3.5.2 | MIT | [link](git+https://github.com/sveltejs/prettier-plugin-svelte.git) |

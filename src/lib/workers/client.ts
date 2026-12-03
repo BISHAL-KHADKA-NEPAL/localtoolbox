@@ -27,6 +27,8 @@ const workerFactories: Record<string, () => Worker> = {
     new Worker(new URL('../../tools/pdfs/rotate-pages/worker.ts', import.meta.url), { type: 'module' }),
   'pdfs/split': () =>
     new Worker(new URL('../../tools/pdfs/split/worker.ts', import.meta.url), { type: 'module' }),
+  'pdfs/reorder-pages': () =>
+    new Worker(new URL('../../tools/pdfs/reorder-pages/worker.ts', import.meta.url), { type: 'module' }),
 };
 
 export interface RunInWorkerOptions {

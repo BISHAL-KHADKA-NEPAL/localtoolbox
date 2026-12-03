@@ -13,8 +13,8 @@
 import type { CategorySlug } from '@/content/categories';
 import { z } from 'zod';
 
-/** The four shell archetypes — every tool picks exactly one. */
-export type ShellType = 'text' | 'file' | 'batch' | 'generator';
+/** The five shell archetypes — every tool picks exactly one. */
+export type ShellType = 'text' | 'file' | 'batch' | 'generator' | 'pages';
 
 /** Tool status — only 'live' tools are published. 'draft' tools exist in source but are hidden. */
 export type ToolStatus = 'draft' | 'live';
@@ -109,11 +109,24 @@ export interface GeneratorShellConfig {
   options: readonly OptionDef[];
 }
 
+/** PageShell — page-thumbnail grid with drag-and-drop reordering */
+export interface PageShellConfig {
+  accept: readonly string[];
+  maxFileSize: number;
+  maxFiles: number;
+  /** Thumbnail width in px (default 120) */
+  thumbnailWidth?: number;
+  /** Max pages that get a rendered thumbnail (default 100); beyond → numbered placeholder */
+  thumbCap?: number;
+  options: readonly OptionDef[];
+}
+
 export interface ShellConfigMap {
   text: TextShellConfig;
   file: FileShellConfig;
   batch: BatchShellConfig;
   generator: GeneratorShellConfig;
+  pages: PageShellConfig;
 }
 
 /* ------------------------------------------------------------------ */
@@ -159,8 +172,13 @@ export interface GeneratorToolMeta extends ToolMetaBase {
   config: GeneratorShellConfig;
 }
 
+export interface PagesToolMeta extends ToolMetaBase {
+  shell: 'pages';
+  config: PageShellConfig;
+}
+
 /** Discriminated union: `shell` literal determines the `config` type. */
-export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta;
+export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta | PagesToolMeta;
 
 /** Extract the meta variant for a shell: ToolMetaFor<'file'> = FileToolMeta */
 export type ToolMetaFor<T extends ShellType> = Extract<ToolMeta, { shell: T }>;
@@ -215,7 +233,9 @@ export type ProcessFnFor<T extends ShellType> = T extends 'text'
     ? FileProcessFn
     : T extends 'batch'
       ? BatchProcessFn
-      : GeneratorProcessFn;
+      : T extends 'pages'
+        ? FileProcessFn // PageShell uses the single-file contract (order via options)
+        : GeneratorProcessFn;
 
 /** Props passed to every shell component (single definition, re-exported by shells/types.ts) */
 export interface ShellProps<T extends ShellType> {
@@ -284,11 +304,21 @@ const generatorConfigSchema = z.object({
   options: z.array(optionSchema),
 });
 
+const pagesConfigSchema = z.object({
+  accept: z.array(z.string()).min(1),
+  maxFileSize: z.number().int().positive(),
+  maxFiles: z.number().int().positive(),
+  thumbnailWidth: z.number().optional(),
+  thumbCap: z.number().optional(),
+  options: z.array(optionSchema),
+});
+
 export const ToolMetaSchema = z.discriminatedUnion('shell', [
   z.object({ ...baseShape, shell: z.literal('text'), config: textConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('file'), config: fileConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('batch'), config: batchConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('generator'), config: generatorConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('pages'), config: pagesConfigSchema }),
 ]);
 
 /* ------------------------------------------------------------------ */

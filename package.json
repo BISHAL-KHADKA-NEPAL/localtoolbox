@@ -15,7 +15,8 @@
     "licenses": "tsx scripts/licenses.ts",
     "check": "astro check",
     "generate:headers": "tsx scripts/generate-headers.ts",
-    "prebuild": "npm run generate:headers"
+    "copy:pdfjs": "tsx scripts/copy-pdfjs.ts",
+    "prebuild": "npm run generate:headers && npm run copy:pdfjs"
   },
   "dependencies": {
     "@astrojs/svelte": "^7.0.0",
@@ -27,6 +28,7 @@
     "idb": "^8.0.0",
     "pagefind": "^1.1.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "svelte": "^5.0.0",
     "zod": "^3.23.0"
   },

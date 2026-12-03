@@ -9,6 +9,7 @@ import TextShell from '@/components/shells/TextShell.svelte';
 import FileShell from '@/components/shells/FileShell.svelte';
 import BatchShell from '@/components/shells/BatchShell.svelte';
 import GeneratorShell from '@/components/shells/GeneratorShell.svelte';
+import PageShell from '@/components/shells/PageShell.svelte';
 
 interface Props {
   meta: ToolMeta;
@@ -43,6 +44,9 @@ const { shell } = meta;
     )}
     {shell === 'generator' && (
       <GeneratorShell meta={meta} client:load />
+    )}
+    {shell === 'pages' && (
+      <PageShell meta={meta} client:load />
     )}
   </div>
 

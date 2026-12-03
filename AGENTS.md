@@ -25,7 +25,7 @@
 - [x] Worker protocol (`src/lib/workers/protocol.ts`): run/**run-batch**/cancel/progress/result/error; static factory map in `client.ts`
 - [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
 
-**Next (in order: Split ✅ → Password Generator ✅ → Extract Audio ✅ → Reorder Pages)**
+**Next (order complete: Split ✅ → Password Generator ✅ → Extract Audio ✅ → Reorder Pages ✅)**
 - [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
 - [x] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
 - [x] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
