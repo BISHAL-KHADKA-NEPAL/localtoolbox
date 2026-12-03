@@ -1,37 +1,36 @@
 /**
- * Core type definitions for the tool registry.
- * This is the contract every tool must follow.
+ * Core type definitions for the tool registry — SINGLE SOURCE OF TRUTH.
+ *
  * Non-programmer summary: This file defines the "shape" of a tool —
- * what metadata it needs (title, description, category), what kind of UI shell it uses,
- * what options it accepts, and what dependencies (WASM, workers) it requires.
+ * what metadata it needs (title, description, category), which UI shell it uses,
+ * which options it accepts, and which dependencies (WASM, workers) it requires.
  * The build system reads these files automatically to generate all 546 pages.
+ *
+ * Shell configs and ToolMeta are defined ONLY here. src/components/shells/types.ts
+ * re-exports them — it must never redefine.
  */
 
 import type { CategorySlug } from '@/content/categories';
 import { z } from 'zod';
 
-/**
- * The four shell archetypes — every tool picks exactly one.
- * - text:    Text in → Text out (formatters, converters, generators)
- * - file:    File in → File out (compress, resize, convert single files)
- * - batch:   Multiple files → Single output (merge PDFs, create ZIP, sprite sheets)
- * - generator: Options → Generated asset (no input file needed)
- */
+/** The four shell archetypes — every tool picks exactly one. */
 export type ShellType = 'text' | 'file' | 'batch' | 'generator';
 
 /** Tool status — only 'live' tools are published. 'draft' tools exist in source but are hidden. */
 export type ToolStatus = 'draft' | 'live';
 
-/** Base option definition shared by all shells */
+/* ------------------------------------------------------------------ */
+/* Option definitions                                                  */
+/* ------------------------------------------------------------------ */
+
 export interface BaseOptionDef {
-  key: string;           // Machine-readable key (e.g., "quality")
-  label: string;         // Human-readable label (e.g., "Quality")
+  key: string;
+  label: string;
   type: 'range' | 'select' | 'boolean' | 'color' | 'text' | 'file';
-  default: unknown;      // Default value
-  help?: string;         // Optional tooltip/help text
+  default: unknown;
+  help?: string;
 }
 
-/** Range option (slider) */
 export interface RangeOptionDef extends BaseOptionDef {
   type: 'range';
   min: number;
@@ -40,40 +39,34 @@ export interface RangeOptionDef extends BaseOptionDef {
   default: number;
 }
 
-/** Select/dropdown option */
 export interface SelectOptionDef extends BaseOptionDef {
   type: 'select';
   options: readonly { label: string; value: string }[];
   default: string;
 }
 
-/** Boolean option (checkbox/toggle) */
 export interface BooleanOptionDef extends BaseOptionDef {
   type: 'boolean';
   default: boolean;
 }
 
-/** Color picker option */
 export interface ColorOptionDef extends BaseOptionDef {
   type: 'color';
-  default: string; // Hex color like "#ff0000"
+  default: string;
 }
 
-/** Text input option */
 export interface TextOptionDef extends BaseOptionDef {
   type: 'text';
   placeholder?: string;
   default: string;
 }
 
-/** File input option (for generator shell) */
 export interface FileOptionDef extends BaseOptionDef {
   type: 'file';
-  accept?: string[]; // MIME types
+  accept?: string[];
   default: null;
 }
 
-/** Union of all option types */
 export type OptionDef =
   | RangeOptionDef
   | SelectOptionDef
@@ -82,150 +75,107 @@ export type OptionDef =
   | TextOptionDef
   | FileOptionDef;
 
-/** Helper to extract the value type from an option def */
-export type OptionValue<T extends OptionDef> = T extends { default: infer D } ? D : never;
+/* ------------------------------------------------------------------ */
+/* Shell configurations (single definition)                            */
+/* ------------------------------------------------------------------ */
 
-/** Configuration for TextShell — text in, text out */
 export interface TextShellConfig {
-  /** Placeholder text for the input area */
   placeholder?: string;
-  /** Language ID for syntax highlighting (e.g., "json", "javascript", "css") */
   language?: string;
-  /** Whether to show line numbers */
   lineNumbers?: boolean;
-  /** Tool-specific options */
   options: readonly OptionDef[];
 }
 
-/** Configuration for FileShell — file in, file out */
 export interface FileShellConfig {
-  /** Accepted MIME types (e.g., ["image/jpeg", "image/png"]) */
   accept: readonly string[];
-  /** Maximum file size in bytes (default 50MB) */
   maxFileSize: number;
-  /** Maximum number of files (default 1) */
   maxFiles: number;
-  /** Output format: 'original' keeps input format, or force a specific format */
   outputFormat: 'original' | 'webp' | 'jpeg' | 'png' | 'pdf' | 'zip' | string;
-  /** Tool-specific options */
   options: readonly OptionDef[];
 }
 
-/** Configuration for BatchShell — multiple files in, single output OR many-to-many */
 export interface BatchShellConfig extends FileShellConfig {
-  /** Allow user to reorder files before processing */
   allowReorder: boolean;
-  /** Output filename template (e.g., "merged-{date}.pdf") */
   outputNameTemplate: string;
-  /** Whether to show per-file options (advanced) */
   perFileOptions?: boolean;
-  /** Output mode: 'single' (merge) or 'many' (batch convert each file) */
   outputMode: 'single' | 'many';
-  /** For 'many' mode: output format for each file */
   manyOutputFormat?: 'original' | 'webp' | 'jpeg' | 'png' | 'pdf' | string;
 }
 
-/** Configuration for GeneratorShell — options in, generated asset out */
 export interface GeneratorShellConfig {
-  /** Preview type for live preview */
   preview: 'canvas' | 'svg' | 'image' | 'text' | 'none';
-  /** Canvas dimensions if preview is canvas */
   canvasWidth?: number;
   canvasHeight?: number;
-  /** Tool-specific options */
   options: readonly OptionDef[];
 }
 
-/** Map shell type to its config type */
-export type ShellConfigMap = {
+export interface ShellConfigMap {
   text: TextShellConfig;
   file: FileShellConfig;
   batch: BatchShellConfig;
   generator: GeneratorShellConfig;
-};
+}
 
-/** Extract config type for a given shell */
-export type ShellConfig<T extends ShellType> = ShellConfigMap[T];
+/* ------------------------------------------------------------------ */
+/* ToolMeta — discriminated union on `shell`                           */
+/* ------------------------------------------------------------------ */
 
-/** Dependencies a tool needs (for preload hints and license audit) */
 export interface ToolDependencies {
-  /** npm package names of WASM modules (e.g., ["@jsquash/mozjpeg", "@jsquash/oxipng"]) */
   wasm: readonly string[];
-  /** Whether this tool uses a Web Worker for heavy processing */
   worker: boolean;
-  /** Estimated memory usage in MB (for OPFS vs memory decision) */
   estimatedMemoryMB?: number;
 }
 
-/** Complete tool metadata — stored in each tool's meta.ts */
-export interface ToolMeta {
-  /** URL-safe unique identifier within category (e.g., "compress") */
+interface ToolMetaBase {
   slug: string;
-  /** Category slug (must match one from categories.ts) */
   category: CategorySlug;
-  /** Human-readable title (e.g., "Compress Image") */
   title: string;
-  /** One-sentence description for search results and category pages */
   description: string;
-  /** Keywords for search indexing (max 10) */
   keywords: readonly string[];
-  /** Publication status — only 'live' appears in nav, search, sitemap */
   status: ToolStatus;
-  /** Which shell archetype this tool uses */
-  shell: ShellType;
-  /** Schema version for migration detection */
   version: number;
-  /** Shell-specific configuration (validated by the shell) */
-  config: ShellConfigMap[ShellType];
-  /** External dependencies (WASM packages, worker flag) */
   dependencies: ToolDependencies;
-  /** Optional: author attribution */
   author?: string;
-  /** Optional: related tool slugs for "see also" */
   related?: readonly string[];
 }
 
-/** Type guard to check if a tool is live */
+export interface TextToolMeta extends ToolMetaBase {
+  shell: 'text';
+  config: TextShellConfig;
+}
+
+export interface FileToolMeta extends ToolMetaBase {
+  shell: 'file';
+  config: FileShellConfig;
+}
+
+export interface BatchToolMeta extends ToolMetaBase {
+  shell: 'batch';
+  config: BatchShellConfig;
+}
+
+export interface GeneratorToolMeta extends ToolMetaBase {
+  shell: 'generator';
+  config: GeneratorShellConfig;
+}
+
+/** Discriminated union: `shell` literal determines the `config` type. */
+export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta;
+
+/** Extract the meta variant for a shell: ToolMetaFor<'file'> = FileToolMeta */
+export type ToolMetaFor<T extends ShellType> = Extract<ToolMeta, { shell: T }>;
+
+/** Extract the config for a shell */
+export type ShellConfig<T extends ShellType> = ToolMetaFor<T>['config'];
+
 export function isLiveTool(meta: ToolMeta): boolean {
   return meta.status === 'live';
 }
 
-/** Zod schema for runtime validation of ToolMeta (used in tests) */
-export const ToolMetaSchema = z.object({
-  slug: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
-  category: z.string(),
-  title: z.string().min(1).max(100),
-  description: z.string().min(1).max(300),
-  keywords: z.array(z.string().max(30)).max(10),
-  status: z.enum(['draft', 'live']),
-  shell: z.enum(['text', 'file', 'batch', 'generator']),
-  version: z.number().int().positive(),
-  config: z.unknown(), // Shell-specific, validated by shell
-  dependencies: z.object({
-    wasm: z.array(z.string()),
-    worker: z.boolean(),
-    estimatedMemoryMB: z.number().optional(),
-  }),
-  author: z.string().optional(),
-  related: z.array(z.string()).optional(),
-});
+/* ------------------------------------------------------------------ */
+/* Process function contract — File/Blob + options, onProgress, Abort  */
+/* ------------------------------------------------------------------ */
 
-/**
- * Process function contract — takes File/Blob + options, returns Blobs.
- * 
- * Non-programmer summary: Every tool's process.ts exports a `process` function
- * that receives the input file(s) and user options, and returns the output file(s).
- * It runs in a Web Worker for heavy tools (images, video, large files).
- * 
- * Worker loading:
- * - Tool author sets `dependencies.worker: true` in meta.ts
- * - Shell creates a Worker from `../../../tools/${category}/${slug}/worker.ts`
- * - Worker loads WASM modules via dynamic import (e.g., `@jsquash/mozjpeg`)
- * - Shell streams File → Worker via MessageChannel, gets Blob back
- * - For very large files (>100MB), streams directly to OPFS
- */
-
-/** Text in → Text out (formatters, converters, generators) */
 export type TextProcessFn = (input: {
   readonly text: string;
   readonly options: Readonly<Record<string, unknown>>;
@@ -233,7 +183,6 @@ export type TextProcessFn = (input: {
   readonly onProgress: (progress: number) => void;
 }) => Promise<{ readonly text: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
-/** File in → File out (compress, resize, convert, hash) */
 export type FileProcessFn = (input: {
   readonly file: File;
   readonly options: Readonly<Record<string, unknown>>;
@@ -241,7 +190,6 @@ export type FileProcessFn = (input: {
   readonly onProgress: (progress: number) => void;
 }) => Promise<{ readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
-/** Multiple files in → Single output (merge) OR Many-to-many (batch convert each) */
 export type BatchProcessFn = (input: {
   readonly files: readonly File[];
   readonly options: Readonly<Record<string, unknown>>;
@@ -252,64 +200,159 @@ export type BatchProcessFn = (input: {
   | { readonly mode: 'many'; readonly results: readonly { readonly file: File; readonly blob: Blob; readonly mime: string }[]; readonly meta?: Readonly<Record<string, unknown>> }
 >;
 
-/** Options in → Generated asset out (placeholder, QR, gradient, password) */
 export type GeneratorProcessFn = (input: {
   readonly options: Readonly<Record<string, unknown>>;
   readonly signal: AbortSignal;
   readonly onProgress: (progress: number) => void;
 }) => Promise<{ readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
-/** Union of all process function types */
 export type AnyProcessFn = TextProcessFn | FileProcessFn | BatchProcessFn | GeneratorProcessFn;
 
-/**
- * Registry loader — uses import.meta.glob to find all meta.ts files at build time.
- * This runs in Astro's getStaticPaths to generate the 546 static pages.
- * Non-programmer summary: This automatically discovers every tool folder,
- * reads its meta.ts, and builds a registry. Only 'live' tools get pages.
- */
+/** Map shell type to its process function type */
+export type ProcessFnFor<T extends ShellType> = T extends 'text'
+  ? TextProcessFn
+  : T extends 'file'
+    ? FileProcessFn
+    : T extends 'batch'
+      ? BatchProcessFn
+      : GeneratorProcessFn;
 
-// Type for the glob result
+/** Props passed to every shell component (single definition, re-exported by shells/types.ts) */
+export interface ShellProps<T extends ShellType> {
+  meta: ToolMetaFor<T>;
+  process: ProcessFnFor<T>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Zod validation                                                      */
+/* ------------------------------------------------------------------ */
+
+const baseShape = {
+  slug: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
+  category: z.string(),
+  title: z.string().min(1).max(100),
+  description: z.string().min(1).max(300),
+  keywords: z.array(z.string().max(30)).max(10),
+  status: z.enum(['draft', 'live']),
+  version: z.number().int().positive(),
+  dependencies: z.object({
+    wasm: z.array(z.string()),
+    worker: z.boolean(),
+    estimatedMemoryMB: z.number().optional(),
+  }),
+  author: z.string().optional(),
+  related: z.array(z.string()).optional(),
+};
+
+const optionSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  type: z.enum(['range', 'select', 'boolean', 'color', 'text', 'file']),
+  default: z.unknown(),
+  help: z.string().optional(),
+});
+
+const textConfigSchema = z.object({
+  placeholder: z.string().optional(),
+  language: z.string().optional(),
+  lineNumbers: z.boolean().optional(),
+  options: z.array(optionSchema),
+});
+
+const fileConfigSchema = z.object({
+  accept: z.array(z.string()).min(1),
+  maxFileSize: z.number().int().positive(),
+  maxFiles: z.number().int().positive(),
+  outputFormat: z.string(),
+  options: z.array(optionSchema),
+});
+
+const batchConfigSchema = fileConfigSchema.and(
+  z.object({
+    allowReorder: z.boolean(),
+    outputNameTemplate: z.string(),
+    perFileOptions: z.boolean().optional(),
+    outputMode: z.enum(['single', 'many']),
+    manyOutputFormat: z.string().optional(),
+  }),
+);
+
+const generatorConfigSchema = z.object({
+  preview: z.enum(['canvas', 'svg', 'image', 'text', 'none']),
+  canvasWidth: z.number().optional(),
+  canvasHeight: z.number().optional(),
+  options: z.array(optionSchema),
+});
+
+export const ToolMetaSchema = z.discriminatedUnion('shell', [
+  z.object({ ...baseShape, shell: z.literal('text'), config: textConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('file'), config: fileConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('batch'), config: batchConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('generator'), config: generatorConfigSchema }),
+]);
+
+/* ------------------------------------------------------------------ */
+/* Registry loading                                                    */
+/* ------------------------------------------------------------------ */
+
 interface ToolMetaModule {
   meta: ToolMeta;
 }
 
-// Registry built at build time
 export interface ToolRegistry {
-  /** All tools keyed by "category/slug" */
   readonly tools: ReadonlyMap<string, ToolMeta>;
-  /** Live tools only, grouped by category */
   readonly liveByCategory: ReadonlyMap<CategorySlug, readonly ToolMeta[]>;
-  /** Flat array of live tools for search/sitemap */
   readonly liveTools: readonly ToolMeta[];
-  /** All categories with their live tool counts */
   readonly categoryStats: ReadonlyMap<CategorySlug, number>;
 }
 
-/** Load the registry from the filesystem (build-time only) */
-export async function loadRegistry(): Promise<ToolRegistry> {
-  // This uses import.meta.glob which runs at build time in Astro
-  // The glob pattern finds every meta.ts in src/tools/*/*/
-  // From src/lib/registry.ts, tools is at ../tools
-  const modules = import.meta.glob<ToolMetaModule>('../tools/*/*/meta.ts', { eager: true });
-
-  console.log('[Registry] Found modules:', Object.keys(modules));
-
+/**
+ * Build + validate the registry from { path -> module } pairs.
+ * Throws (build fails) on:
+ *  - folder/category mismatch  (src/tools/text/x/meta.ts declaring category 'pdfs')
+ *  - folder/slug mismatch      (folder 'x' declaring slug 'y')
+ *  - duplicate category/slug
+ * Pure — unit tests inject fixture modules without touching the filesystem.
+ */
+export function buildRegistry(
+  modules: Record<string, ToolMetaModule>,
+  categoryOrder: readonly { slug: string }[] = categories,
+): ToolRegistry {
   const tools = new Map<string, ToolMeta>();
   const liveByCategory = new Map<CategorySlug, ToolMeta[]>();
   const liveTools: ToolMeta[] = [];
 
   for (const [path, mod] of Object.entries(modules)) {
-    console.log('[Registry] Processing:', path, mod);
-    const meta = mod.meta;
+    const meta = mod?.meta;
+    if (!meta) throw new Error(`Registry: module at ${path} has no default \`meta\` export`);
 
-    // Validate category
-    if (!meta.category || typeof meta.category !== 'string') {
-      console.warn(`Tool at ${path} missing valid category`);
-      continue;
+    // Path form: ../tools/<category>/<slug>/meta.ts (any deeper prefix allowed before tools/)
+    const match = path.match(/tools\/([^/]+)\/([^/]+)\/meta\.ts$/);
+    if (!match) throw new Error(`Registry: cannot derive category/slug from path "${path}"`);
+    const folderCategory = match[1];
+    const folderSlug = match[2];
+
+    if (meta.category !== folderCategory) {
+      throw new Error(
+        `Registry: category mismatch for "${path}" — meta.category is "${meta.category}" but folder is "${folderCategory}"`,
+      );
+    }
+    if (meta.slug !== folderSlug) {
+      throw new Error(
+        `Registry: slug mismatch for "${path}" — meta.slug is "${meta.slug}" but folder is "${folderSlug}"`,
+      );
     }
 
     const key = `${meta.category}/${meta.slug}`;
+    if (tools.has(key)) {
+      throw new Error(`Registry: duplicate tool "${key}" (second definition at ${path})`);
+    }
+
+    const parsed = ToolMetaSchema.safeParse(meta);
+    if (!parsed.success) {
+      throw new Error(`Registry: invalid meta for "${key}": ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+    }
+
     tools.set(key, meta);
 
     if (meta.status === 'live') {
@@ -320,35 +363,33 @@ export async function loadRegistry(): Promise<ToolRegistry> {
     }
   }
 
-  // Sort live tools within each category by title
-  for (const [cat, arr] of liveByCategory) {
+  for (const [, arr] of liveByCategory) {
     arr.sort((a, b) => a.title.localeCompare(b.title));
-    liveByCategory.set(cat, arr);
   }
 
-  // Sort all live tools by category order then title
   liveTools.sort((a, b) => {
-    const catOrder = categories.findIndex((c) => c.slug === a.category) -
-                     categories.findIndex((c) => c.slug === b.category);
+    const catOrder =
+      categoryOrder.findIndex((c) => c.slug === a.category) -
+      categoryOrder.findIndex((c) => c.slug === b.category);
     if (catOrder !== 0) return catOrder;
     return a.title.localeCompare(b.title);
   });
 
-  // Category stats
   const categoryStats = new Map<CategorySlug, number>();
-  for (const cat of categories) {
-    categoryStats.set(cat.slug, liveByCategory.get(cat.slug)?.length || 0);
+  for (const cat of categoryOrder) {
+    categoryStats.set(cat.slug as CategorySlug, liveByCategory.get(cat.slug as CategorySlug)?.length || 0);
   }
 
-  return {
-    tools,
-    liveByCategory,
-    liveTools,
-    categoryStats,
-  };
+  return { tools, liveByCategory, liveTools, categoryStats };
 }
 
-// Import categories for sorting
+/** Load the registry from the filesystem (build-time only). */
+export async function loadRegistry(): Promise<ToolRegistry> {
+  const modules = import.meta.glob<ToolMetaModule>('../tools/*/*/meta.ts', { eager: true });
+  return buildRegistry(modules, categories);
+}
+
+// Import categories for sorting (bottom of file to avoid circular import at module init)
 import { categories } from '@/content/categories';
 
 /** Get static paths for Astro's [category]/[tool].astro dynamic route */

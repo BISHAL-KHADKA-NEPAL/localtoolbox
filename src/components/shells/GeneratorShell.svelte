@@ -4,11 +4,12 @@
   Features: live canvas/svg preview, form controls, download
 -->
 <script lang="ts">
-  import type { ToolMeta } from '@/lib/registry';
   import { onMount } from 'svelte';
+  import type { GeneratorToolMeta, GeneratorProcessFn } from '@/lib/registry';
+  import { loadProcessFn } from '@/lib/client-processes';
 
   interface Props {
-    meta: ToolMeta & { shell: 'generator'; config: import('@/components/shells/types').GeneratorShellConfig };
+    meta: GeneratorToolMeta;
   }
 
   let { meta }: Props = $props();
@@ -17,14 +18,13 @@
   let result: Blob | null = $state(null);
   let error = $state<string | null>(null);
   let previewData = $state<string | null>(null); // data URL for preview
-  let processFn: import('@/lib/registry').GeneratorProcessFn | null = null;
+  let processFn: GeneratorProcessFn | null = null;
 
   // Form state for options
   let optionValues = $state<Record<string, unknown>>({});
 
   onMount(async () => {
-    const mod = await import(`../../../tools/${meta.category}/${meta.slug}/process.ts`);
-    processFn = mod.process;
+    processFn = (await loadProcessFn(meta.category, meta.slug)) as GeneratorProcessFn | undefined ?? null;
     // Initialize with defaults
     for (const opt of meta.config.options) {
       optionValues[opt.key] = opt.default;
@@ -40,13 +40,12 @@
     try {
       const controller = new AbortController();
       const res = await processFn({
-        input: { options: { ...optionValues } },
+        options: { ...optionValues },
         signal: controller.signal,
-        reportProgress: () => {},
-        log: () => {},
+        onProgress: () => {},
       });
-      if (res.files[0]?.blob) {
-        result = res.files[0].blob;
+      if (res.blob) {
+        result = res.blob;
         previewData = URL.createObjectURL(result);
       }
     } catch (e) {

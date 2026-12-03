@@ -8,6 +8,37 @@
 
 ---
 
+## 0. Status / To-Do (updated after Compress Image)
+
+**Done**
+- [x] Contracts: ToolMeta as **discriminated union** (`shell` literal → config type), single definition in `src/lib/registry.ts` (shells/types.ts re-exports only)
+- [x] Dynamic route + category pages + homepage; strict CSP generated from `csp.ts` → `public/_headers` (single source of truth, prebuild hook)
+- [x] Test server (`scripts/test-server.ts`) serving `dist/` with `dist/_headers` applied; Playwright uses it
+- [x] `extract-inline-for-csp` build hook: Astro inline scripts/styles → external `/_inline/*` (islands hydrate under `script-src 'self'`; no hashes/nonces/unsafe-inline)
+- [x] Canary test: external fetch blocked + CSP violation reported (3 browsers)
+- [x] **Tool 1 live: Format JSON** (TextShell) — 13 unit + 9 E2E tests; live preview disabled >1 MB
+- [x] **Tool 2 live: Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
+- [x] Lazy process loading (`import.meta.glob` non-eager) — each tool's process.ts is its own chunk
+- [x] Registry validation: folder/category mismatch, folder/slug mismatch, duplicates → build fails (unit-tested)
+- [x] Worker protocol (`src/lib/workers/protocol.ts`): run/cancel/progress/result/error; static factory map in `client.ts`
+- [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
+
+**Next (in order)**
+- [ ] Tool 3: Merge PDFs (BatchShell, pdf-lib) — after explicit approval
+- [ ] Remaining Phase 1 tools per PHASE1_TOOLS.md (28 total → 2 done)
+- [ ] Move heavy text processing (10 MB) to a Worker → un-skip WebKit large-input test
+- [ ] WebP support for Compress Image (`@jsquash/webp`)
+- [ ] Pagefind search index + client search wiring
+- [ ] Lighthouse ≥90 audit pass; bundle-size budget check in CI
+- [ ] Sponsor banner slot (static, self-hosted); CONTRIBUTING + tool authoring guide
+
+**Known constraints**
+- WebKit OOM on 10 MB textarea processing (renderer crash) — Phase 2 worker move
+- oxipng MT path uses SharedArrayBuffer → requires COOP/COEP (already shipped)
+- `crypto.getRandomValues` 64 KB/call cap (test fixtures chunk it)
+
+---
+
 ## 1. Architecture
 
 ### 1.1 Repository Structure

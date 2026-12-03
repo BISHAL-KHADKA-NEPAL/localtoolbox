@@ -4,12 +4,12 @@
   Example: Format JSON, Base64, Hash, Regex, Diff
 -->
 <script lang="ts">
-  import type { ToolMeta } from '@/lib/registry';
   import { onMount } from 'svelte';
-  import { getProcessFn } from '@/lib/client-processes';
+  import type { TextToolMeta, TextProcessFn } from '@/lib/registry';
+  import { loadProcessFn } from '@/lib/client-processes';
 
   interface Props {
-    meta: ToolMeta & { shell: 'text'; config: import('@/components/shells/types').TextShellConfig };
+    meta: TextToolMeta;
   }
 
   let { meta }: Props = $props();
@@ -26,11 +26,11 @@
   const LIVE_PREVIEW_THRESHOLD = 1024 * 1024; // 1 MB
   let livePreviewDisabled = $derived(inputText.length > LIVE_PREVIEW_THRESHOLD);
 
-  // Load process function from client registry
-  let processFn: import('@/lib/registry').TextProcessFn | null = null;
+  // Lazy-loaded process function
+  let processFn: TextProcessFn | null = null;
 
-  onMount(() => {
-    processFn = getProcessFn(meta.category, meta.slug) as import('@/lib/registry').TextProcessFn | null;
+  onMount(async () => {
+    processFn = (await loadProcessFn(meta.category, meta.slug)) as TextProcessFn | undefined ?? null;
     if (!processFn) {
       console.error(`No process function found for ${meta.category}/${meta.slug}`);
     }

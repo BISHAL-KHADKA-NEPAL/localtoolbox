@@ -67,9 +67,10 @@ test.describe('Privacy: No external network requests', () => {
       }
     });
 
-    // Only Format JSON tool exists in Phase 1
+    // Live tools in Phase 1 so far
     const tools = [
       { category: 'text', tool: 'format-json', shell: 'text' },
+      { category: 'images', tool: 'compress', shell: 'file' },
     ];
 
     for (const { category, tool, shell } of tools) {

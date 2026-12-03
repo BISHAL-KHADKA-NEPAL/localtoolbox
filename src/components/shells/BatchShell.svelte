@@ -4,11 +4,12 @@
   Features: drag-drop with reorder, combined progress, single download
 -->
 <script lang="ts">
-  import type { ToolMeta } from '@/lib/registry';
   import { onMount } from 'svelte';
+  import type { BatchToolMeta, BatchProcessFn } from '@/lib/registry';
+  import { loadProcessFn } from '@/lib/client-processes';
 
   interface Props {
-    meta: ToolMeta & { shell: 'batch'; config: import('@/components/shells/types').BatchShellConfig };
+    meta: BatchToolMeta;
   }
 
   let { meta }: Props = $props();
@@ -18,11 +19,10 @@
   let progress = $state(0);
   let result: Blob | null = $state(null);
   let error = $state<string | null>(null);
-  let processFn: import('@/lib/registry').BatchProcessFn | null = null;
+  let processFn: BatchProcessFn | null = null;
 
   onMount(async () => {
-    const mod = await import(`../../../tools/${meta.category}/${meta.slug}/process.ts`);
-    processFn = mod.process;
+    processFn = (await loadProcessFn(meta.category, meta.slug)) as BatchProcessFn | undefined ?? null;
   });
 
   function handleDrop(event: DragEvent) {
@@ -74,12 +74,16 @@
     try {
       const controller = new AbortController();
       const res = await processFn({
-        input: { files, options: getOptions() },
+        files,
+        options: getOptions(),
         signal: controller.signal,
-        reportProgress: (p) => { progress = p; },
-        log: () => {},
+        onProgress: (p) => { progress = p; },
       });
-      if (res.files[0]?.blob) result = res.files[0].blob;
+      if (res.mode === 'single' && res.blob) {
+        result = res.blob;
+      } else if (res.mode === 'many' && res.results[0]?.blob) {
+        result = res.results[0].blob;
+      }
     } catch (e) {
       error = e instanceof Error ? e.message : 'Processing failed';
     } finally {

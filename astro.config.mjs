@@ -123,19 +123,6 @@ export default defineConfig({
     build: {
       target: 'es2022',
       cssCodeSplit: true,
-      rollupOptions: {
-        output: {
-          manualChunks: {
-            'wasm-loaders': ['@jsquash/mozjpeg', '@jsquash/oxipng', '@jsquash/webp', 'wasm-vips'],
-            'pdf-lib': ['pdf-lib'],
-            'sql-js': ['sql.js'],
-            'ffmpeg': ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-          },
-        },
-      },
-    },
-    optimizeDeps: {
-      exclude: ['@jsquash/mozjpeg', '@jsquash/oxipng', '@jsquash/webp', 'wasm-vips', 'pdf-lib', 'sql.js'],
     },
     worker: {
       format: 'es',

@@ -1,101 +1,49 @@
 <!--
   FileShell — File in → File out
   Used for: compress, resize, convert, hash-file, extract-audio, trim-video
-  Features: drag-drop, progress, streaming to worker, OPFS for large files
+  Features: drag-drop, per-file progress + cancel, worker processing,
+            OPFS-backed saving for large outputs.
 -->
 <script lang="ts">
-  import type { ToolMeta } from '@/lib/registry';
   import { onMount } from 'svelte';
+  import type { FileToolMeta, FileProcessFn } from '@/lib/registry';
+  import { loadProcessFn } from '@/lib/client-processes';
+  import { saveOutput, downloadSavedOutput, type SavedOutput } from '@/lib/core/opfs';
 
   interface Props {
-    meta: ToolMeta & { shell: 'file'; config: import('@/components/shells/types').FileShellConfig };
+    meta: FileToolMeta;
   }
 
   let { meta }: Props = $props();
 
-  let files = $state<File[]>([]);
-  let processing = $state<Map<string, { progress: number; result?: Blob; error?: string }>>(new Map());
-  let processFn: import('@/lib/registry').FileProcessFn | null = null;
+  interface ItemState {
+    file: File;
+    progress: number;
+    stage?: string;
+    saved?: SavedOutput;
+    error?: string;
+  }
+
+  let items = $state<ItemState[]>([]);
+  let processing = $state(false);
+  let processFn: FileProcessFn | null = null;
+  let controller: AbortController | null = null;
 
   onMount(async () => {
-    const mod = await import(`../../../tools/${meta.category}/${meta.slug}/process.ts`);
-    processFn = mod.process;
+    processFn = (await loadProcessFn(meta.category, meta.slug)) as FileProcessFn | undefined ?? null;
+    if (!processFn) {
+      console.error(`No process function found for ${meta.category}/${meta.slug}`);
+    }
   });
 
-  function handleDrop(event: DragEvent) {
-    event.preventDefault();
-    const dropped = Array.from(event.dataTransfer?.files || []);
-    addFiles(dropped);
+  function mimeAllowed(type: string): boolean {
+    return meta.config.accept.some((pattern) => {
+      if (pattern.endsWith('/*')) return type.startsWith(pattern.slice(0, -1));
+      return type === pattern;
+    });
   }
 
-  function handleFileSelect(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files) addFiles(Array.from(input.files));
-  }
-
-  function addFiles(newFiles: File[]) {
-    for (const file of newFiles) {
-      if (!meta.config.accept.some((t) => file.type.match(t.replace('*', '.*')))) {
-        alert(`File type not allowed: ${file.type}`);
-        continue;
-      }
-      if (file.size > meta.config.maxFileSize) {
-        alert(`File too large: ${formatBytes(file.size)} (max ${formatBytes(meta.config.maxFileSize)})`);
-        continue;
-      }
-      if (files.length >= meta.config.maxFiles) {
-        alert(`Maximum ${meta.config.maxFiles} files allowed`);
-        break;
-      }
-      files = [...files, file];
-      processing.set(file.name, { progress: 0 });
-    }
-  }
-
-  function removeFile(name: string) {
-    files = files.filter((f) => f.name !== name);
-    processing.delete(name);
-  }
-
-  async function processAll() {
-    if (!processFn || files.length === 0) return;
-    for (const file of files) {
-      processing.set(file.name, { progress: 0 });
-      try {
-        const controller = new AbortController();
-        const result = await processFn({
-          input: { files: [file], options: getOptions() },
-          signal: controller.signal,
-          reportProgress: (p) => {
-            processing.set(file.name, { progress: p });
-          },
-          log: () => {},
-        });
-        if (result.files[0]?.blob) {
-          processing.set(file.name, { progress: 1, result: result.files[0].blob });
-        }
-      } catch (e) {
-        processing.set(file.name, { progress: 1, error: e instanceof Error ? e.message : 'Failed' });
-      }
-    }
-  }
-
-  function getOptions() {
-    const opts: Record<string, unknown> = {};
-    for (const opt of meta.config.options) opts[opt.key] = opt.default;
-    return opts;
-  }
-
-  function downloadResult(fileName: string, blob: Blob) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function formatBytes(bytes: number) {
+  function formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
@@ -103,60 +51,150 @@
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 
-  function getProgress(name: string) {
-    return processing.get(name)?.progress ?? 0;
+  function addFiles(newFiles: File[]): void {
+    for (const file of newFiles) {
+      if (!mimeAllowed(file.type)) {
+        alert(`File type not allowed: ${file.type || 'unknown'} (accepted: ${meta.config.accept.join(', ')})`);
+        continue;
+      }
+      if (file.size > meta.config.maxFileSize) {
+        alert(`File too large: ${formatBytes(file.size)} (max ${formatBytes(meta.config.maxFileSize)})`);
+        continue;
+      }
+      if (items.length >= meta.config.maxFiles) {
+        alert(`Maximum ${meta.config.maxFiles} file${meta.config.maxFiles === 1 ? '' : 's'} allowed`);
+        break;
+      }
+      items = [...items, { file, progress: 0 }];
+    }
   }
 
-  function getResult(name: string) {
-    return processing.get(name)?.result;
+  function handleDrop(event: DragEvent): void {
+    event.preventDefault();
+    addFiles(Array.from(event.dataTransfer?.files || []));
   }
 
-  function getError(name: string) {
-    return processing.get(name)?.error;
+  function handleFileSelect(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files) addFiles(Array.from(input.files));
+    input.value = '';
   }
+
+  function removeItem(index: number): void {
+    items = items.filter((_, i) => i !== index);
+  }
+
+  function clearAll(): void {
+    if (processing) return;
+    items = [];
+  }
+
+  async function processAll(): Promise<void> {
+    if (!processFn || processing) return;
+    processing = true;
+    controller = new AbortController();
+    try {
+      for (let i = 0; i < items.length; i++) {
+        if (controller.signal.aborted) break;
+        const item = items[i];
+        items[i] = { ...item, progress: 0, stage: undefined, error: undefined, saved: undefined };
+        try {
+          const result = await processFn({
+            file: item.file,
+            options: getOptions(),
+            signal: controller.signal,
+            onProgress: (p, stage) => {
+              items = items.map((it, idx) => (idx === i ? { ...it, progress: p, stage } : it));
+            },
+          });
+          const base = item.file.name.replace(/\.[^.]+$/, '');
+          const ext = result.mime === 'image/jpeg' ? 'jpg' : result.mime.split('/')[1]?.replace('jpeg', 'jpg') || 'bin';
+          const saved = await saveOutput(result.blob, `${base}-compressed.${ext}`);
+          items = items.map((it, idx) => (idx === i ? { ...it, progress: 1, saved } : it));
+        } catch (e) {
+          const aborted = e instanceof DOMException && e.name === 'AbortError';
+          items = items.map((it, idx) =>
+            idx === i
+              ? { ...it, error: aborted ? 'Cancelled' : e instanceof Error ? e.message : 'Processing failed' }
+              : it,
+          );
+        }
+      }
+    } finally {
+      processing = false;
+      controller = null;
+    }
+  }
+
+  function cancelProcessing(): void {
+    controller?.abort();
+  }
+
+  function getOptions(): Record<string, unknown> {
+    const opts: Record<string, unknown> = {};
+    for (const opt of meta.config.options) opts[opt.key] = optionValues[opt.key];
+    return opts;
+  }
+
+  let optionValues = $state<Record<string, unknown>>({});
+  onMount(() => {
+    for (const opt of meta.config.options) optionValues[opt.key] = opt.default;
+  });
+
+  let busy = $derived(processing);
+  let hasResults = $derived(items.some((it) => it.saved));
 </script>
 
 <div class="file-shell">
   <section class="dropzone" ondragenter={(e) => e.preventDefault()} ondragover={(e) => e.preventDefault()} ondrop={handleDrop}>
-    <input type="file" id="file-input" multiple accept={meta.config.accept.join(',')} onchange={handleFileSelect} class="visually-hidden" />
+    <input type="file" id="file-input" multiple={meta.config.maxFiles > 1} accept={meta.config.accept.join(',')} onchange={handleFileSelect} class="visually-hidden" />
     <label for="file-input" class="dropzone-label">
-      <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+      <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
         <polyline points="17 8 12 3 7 8" />
         <line x1="12" y1="3" x2="12" y2="15" />
       </svg>
-      <p>Drag &amp; drop files here, or <span class="btn-link">browse</span></p>
-      <p class="hint">Accepts: {meta.config.accept.join(', ')} • Max: {formatBytes(meta.config.maxFileSize)} each • Up to {meta.config.maxFiles} files</p>
+      <p>Drag &amp; drop {meta.config.maxFiles === 1 ? 'a file' : 'files'} here, or <span class="btn-link">browse</span></p>
+      <p class="hint">Accepts: {meta.config.accept.join(', ')} • Max: {formatBytes(meta.config.maxFileSize)} each • Up to {meta.config.maxFiles} file{meta.config.maxFiles === 1 ? '' : 's'}</p>
     </label>
   </section>
 
-  {#if files.length > 0}
+  {#if items.length > 0}
     <section class="file-list">
-      {#each files as file}
+      {#each items as item, i}
         <article class="file-item">
           <div class="file-info">
-            <strong>{file.name}</strong>
-            <span>{formatBytes(file.size)} • {file.type || 'unknown'}</span>
+            <strong>{item.file.name}</strong>
+            <span>{formatBytes(item.file.size)} • {item.file.type || 'unknown'}</span>
           </div>
           <div class="file-progress">
-            {#if getProgress(file.name) < 1}
-              <progress value={getProgress(file.name)} max="1" aria-label="Processing progress"></progress>
-              <span>{Math.round(getProgress(file.name) * 100)}%</span>
-            {:else if getError(file.name)}
-              <span class="error" role="alert">Error: {getError(file.name)}</span>
-              <button onclick={() => removeFile(file.name)}>Remove</button>
+            {#if busy && !item.saved && !item.error}
+              <progress value={item.progress} max="1" aria-label="Processing progress"></progress>
+              <span class="progress-label">{item.stage || 'Processing'} {Math.round(item.progress * 100)}%</span>
+              <button onclick={cancelProcessing} class="secondary">Cancel</button>
+            {:else if item.error}
+              <span class="error" role="alert">{item.error}</span>
+              <button onclick={() => removeItem(i)} class="secondary">Remove</button>
+            {:else if item.saved}
+              <button onclick={() => item.saved && downloadSavedOutput(item.saved, item.file.type)}>Download</button>
+              {#if item.saved.opfs}
+                <span class="hint">Saved to browser storage (large file)</span>
+              {/if}
+              <button onclick={() => removeItem(i)} class="secondary">Remove</button>
             {:else}
-              <button onclick={() => downloadResult(file.name, getResult(file.name)!)}>Download</button>
-              <button onclick={() => removeFile(file.name)} class="secondary">Remove</button>
+              <span class="hint">Queued</span>
+              <button onclick={() => removeItem(i)} class="secondary">Remove</button>
             {/if}
           </div>
         </article>
       {/each}
       <div class="batch-actions">
-        <button onclick={processAll} disabled={files.length === 0 || Array.from(processing.values()).some((p) => p.progress > 0 && p.progress < 1)}>
-          {Array.from(processing.values()).some((p) => p.progress > 0 && p.progress < 1) ? 'Processing…' : 'Process All'}
-        </button>
-        <button onclick={() => { files = []; processing.clear(); }} class="secondary">Clear All</button>
+        {#if busy}
+          <button onclick={cancelProcessing} class="secondary">Cancel all</button>
+        {:else}
+          <button onclick={processAll} disabled={items.length === 0 || !processFn}>Process</button>
+          <button onclick={clearAll} class="secondary" disabled={items.length === 0}>Clear</button>
+        {/if}
       </div>
     </section>
   {/if}
@@ -168,20 +206,20 @@
         <div class="option">
           <label for={opt.key}>{opt.label}</label>
           {#if opt.type === 'range'}
-            <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} value={opt.default} />
-            <output>{opt.default}</output>
+            <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} bind:value={optionValues[opt.key]} />
+            <output>{optionValues[opt.key]}</output>
           {:else if opt.type === 'select'}
-            <select id={opt.key} value={opt.default}>
+            <select id={opt.key} bind:value={optionValues[opt.key]}>
               {#each opt.options as o}
                 <option value={o.value}>{o.label}</option>
               {/each}
             </select>
           {:else if opt.type === 'boolean'}
-            <label class="checkbox"><input type="checkbox" id={opt.key} checked={opt.default} /> {opt.label}</label>
+            <label class="checkbox"><input type="checkbox" id={opt.key} bind:checked={optionValues[opt.key]} /> {opt.label}</label>
           {:else if opt.type === 'text'}
-            <input type="text" id={opt.key} placeholder={opt.placeholder} value={opt.default} />
+            <input type="text" id={opt.key} placeholder={opt.placeholder} bind:value={optionValues[opt.key]} />
           {:else if opt.type === 'color'}
-            <input type="color" id={opt.key} value={opt.default} />
+            <input type="color" id={opt.key} bind:value={optionValues[opt.key]} />
           {/if}
           {#if opt.help}<span class="help">{opt.help}</span>{/if}
         </div>
@@ -204,8 +242,9 @@
   .file-info { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
   .file-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .file-info span { font-size: 0.8rem; color: var(--color-muted, #666); }
-  .file-progress { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; }
+  .file-progress { display: flex; align-items: center; gap: 0.75rem; white-space: nowrap; flex-wrap: wrap; }
   .file-progress progress { width: 120px; height: 6px; }
+  .progress-label { font-size: 0.8rem; color: var(--color-muted, #666); }
   .batch-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border, #ddd); }
   .options-panel { border: 1px solid var(--color-border, #ddd); border-radius: 6px; padding: 1rem; background: var(--color-bg, white); height: fit-content; }
   .options-panel h3 { margin: 0 0 1rem; font-size: 1rem; }

@@ -1,0 +1,121 @@
+/**
+ * Worker client — spawns tool workers via a STATIC factory map so the bundler
+ * can see every worker entry point (no dynamic string URLs). Handles progress
+ * forwarding and cancellation (cancel message + worker termination).
+ *
+ * Non-programmer summary: for heavy tools we run the work in a background
+ * thread. This file knows how to start that thread, stream progress to the UI,
+ * and stop it when the user hits Cancel.
+ */
+
+import type { WorkerRequest, WorkerResponse } from './protocol';
+
+/**
+ * Static map of tool -> worker factory. Every entry is a literal URL so Vite
+ * bundles each worker as its own chunk. Add a line here when a tool gains a worker.
+ */
+const workerFactories: Record<string, () => Worker> = {
+  'images/compress': () =>
+    new Worker(new URL('../../tools/images/compress/worker.ts', import.meta.url), { type: 'module' }),
+};
+
+export interface RunInWorkerOptions {
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (progress: number, stage?: string) => void;
+}
+
+export interface RunInWorkerResult {
+  blob: Blob;
+  mime: string;
+  meta?: Record<string, unknown>;
+}
+
+export function hasWorker(category: string, slug: string): boolean {
+  return `${category}/${slug}` in workerFactories;
+}
+
+/**
+ * Run a tool's process inside its worker.
+ * Rejects with an AbortError-shaped Error when `signal` aborts.
+ */
+export function runInWorker(
+  category: string,
+  slug: string,
+  file: File,
+  options: Record<string, unknown>,
+  { signal, onProgress }: RunInWorkerOptions = {},
+): Promise<RunInWorkerResult> {
+  const factory = workerFactories[`${category}/${slug}`];
+  if (!factory) {
+    return Promise.reject(new Error(`No worker registered for ${category}/${slug}`));
+  }
+
+  const worker = factory();
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return new Promise<RunInWorkerResult>((resolve, reject) => {
+    let settled = false;
+    let cancelRequested = false;
+
+    const cleanup = () => {
+      worker.terminate();
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    const onAbort = () => {
+      cancelRequested = true;
+      const cancelMsg: WorkerRequest = { id, type: 'cancel' };
+      worker.postMessage(cancelMsg);
+      // Give the worker a moment to report a clean cancellation, then terminate.
+      setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          cleanup();
+          reject(new DOMException('Operation cancelled', 'AbortError'));
+        }
+      }, 500);
+    };
+
+    signal?.addEventListener('abort', onAbort, { once: true });
+
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      const msg = event.data;
+      if (msg.id !== id) return;
+      switch (msg.type) {
+        case 'progress':
+          onProgress?.(msg.value, msg.stage);
+          break;
+        case 'result':
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve({ blob: msg.blob, mime: msg.mime, meta: msg.meta });
+          break;
+        case 'error':
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (msg.cancelled || cancelRequested) {
+            reject(new DOMException('Operation cancelled', 'AbortError'));
+          } else {
+            reject(new Error(msg.message));
+          }
+          break;
+      }
+    };
+
+    worker.onerror = (event) => {
+      fail(new Error(event.message || 'Worker crashed'));
+    };
+
+    const runMsg: WorkerRequest = { id, type: 'run', file, options };
+    worker.postMessage(runMsg);
+  });
+}

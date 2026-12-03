@@ -1,41 +1,34 @@
 /**
- * Client-side process function registry.
- * Uses import.meta.glob to load all process functions at build time.
- * This runs in the browser, so the glob must be eager and the functions
- * must be exported as ES modules.
+ * Client-side process registry — LAZY.
+ *
+ * Non-programmer summary: the build creates a small table of "where each tool's
+ * code lives" but does NOT bundle the code into every page. When you open a tool,
+ * only that tool's process.ts is downloaded. This keeps every page's JS small.
  */
 
-import type { TextProcessFn, FileProcessFn, BatchProcessFn, GeneratorProcessFn, AnyProcessFn } from '@/lib/registry';
+import type { AnyProcessFn } from '@/lib/registry';
 
-// Load all process functions at build time
-const processModules = import.meta.glob<{ process: AnyProcessFn }>('../tools/*/*/process.ts', { eager: true });
+interface ProcessModule {
+  process: AnyProcessFn;
+}
 
-// Build a lookup map: "category/slug" -> process function
-const processRegistry = new Map<string, AnyProcessFn>();
+// Lazy glob: path -> () => import(). Vite code-splits each process.ts into its own chunk.
+const processLoaders = import.meta.glob<ProcessModule>('../tools/*/*/process.ts');
 
-for (const [path, mod] of Object.entries(processModules)) {
-  // path format: ../tools/text/format-json/process.ts
-  const match = path.match(/tools\/([^/]+)\/([^/]+)\/process\.ts/);
-  if (match) {
-    const [, category, slug] = match;
-    const key = `${category}/${slug}`;
-    processRegistry.set(key, mod.process);
-  }
+/**
+ * Load the process function for a tool on demand.
+ * @returns the process function, or undefined if the tool has no process.ts
+ */
+export async function loadProcessFn(category: string, slug: string): Promise<AnyProcessFn | undefined> {
+  const loader = processLoaders[`../tools/${category}/${slug}/process.ts`];
+  if (!loader) return undefined;
+  const mod = await loader();
+  return mod.process;
 }
 
 /**
- * Get the process function for a tool.
- * @param category Tool category (e.g., "text")
- * @param slug Tool slug (e.g., "format-json")
- * @returns The process function, or undefined if not found
- */
-export function getProcessFn(category: string, slug: string): AnyProcessFn | undefined {
-  return processRegistry.get(`${category}/${slug}`);
-}
-
-/**
- * Check if a tool has a process function registered.
+ * Check if a tool has a registered process module (without loading it).
  */
 export function hasProcessFn(category: string, slug: string): boolean {
-  return processRegistry.has(`${category}/${slug}`);
+  return `../tools/${category}/${slug}/process.ts` in processLoaders;
 }

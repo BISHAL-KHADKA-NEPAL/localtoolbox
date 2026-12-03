@@ -137,13 +137,21 @@ test.describe('Format JSON tool', () => {
 
   test('large input (10 MB) stays responsive — live preview disabled', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'WebKit renderer OOM-crashes on 10 MB textarea processing; revisit when formatting moves to a worker (Phase 2)');
-    // Generate ~10 MB of JSON (100k items with padded names)
-    const largeObj = { items: Array.from({ length: 100000 }, (_, i) => ({ id: i, name: `Item-${String(i).padStart(10, '0')}-padding-padding-padding`, value: Math.round(Math.random() * 1000000) / 100 })) };
-    const largeJSON = JSON.stringify(largeObj);
-    expect(largeJSON.length).toBeGreaterThan(5 * 1024 * 1024); // > 5 MB
-
-    // Fill input with large JSON
-    await page.fill('#input', largeJSON);
+    // Generate ~10 MB of JSON inside the page (avoids shipping 10 MB over CDP)
+    const inputLength = await page.evaluate(() => {
+      const parts: string[] = ['{"items":['];
+      for (let i = 0; i < 100000; i++) {
+        parts.push(`{"id":${i},"name":"Item-${String(i).padStart(10, '0')}-padding-padding-padding","value":${(Math.round(Math.random() * 1000000) / 100).toFixed(2)}}`);
+        if (i < 99999) parts.push(',');
+      }
+      parts.push(']}');
+      const big = parts.join('');
+      const textarea = document.querySelector<HTMLTextAreaElement>('#input')!;
+      textarea.value = big;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      return big.length;
+    });
+    expect(inputLength).toBeGreaterThan(5 * 1024 * 1024); // > 5 MB
     await page.waitForTimeout(500);
 
     // Page should still be responsive — check that buttons are clickable

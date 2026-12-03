@@ -1,8 +1,8 @@
 # License Audit
 
-Generated: 2026-12-03T15:17:14.936Z
+Generated: 2026-12-03T18:35:30.012Z
 
-Total packages: 17
+Total packages: 19
 Flagged (AGPL/GPL): 0
 Unknown/Other: 0
 
@@ -12,6 +12,8 @@ Unknown/Other: 0
 |---------|---------|---------|------------|
 | @astrojs/check | 0.9.12 | MIT | [link](git+https://github.com/withastro/astro.git) |
 | @astrojs/svelte | 7.2.5 | MIT | [link](git+https://github.com/withastro/astro.git) |
+| @jsquash/jpeg | 1.6.0 | Apache-2.0 |  |
+| @jsquash/oxipng | 2.3.0 | Apache-2.0 |  |
 | @playwright/test | 1.65.2 | Apache-2.0 | [link](git+https://github.com/microsoft/playwright.git) |
 | @types/node | 22.20.7 | MIT | [link](https://github.com/DefinitelyTyped/DefinitelyTyped.git) |
 | @vite-pwa/astro | 1.2.0 | MIT | [link](git+https://github.com/vite-pwa/astro.git) |
