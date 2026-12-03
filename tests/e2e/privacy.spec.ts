@@ -59,7 +59,7 @@ test.describe('Privacy: No external network requests', () => {
     }
   });
 
-  test('no external requests on sample tool pages — fail if 404 or missing UI', async ({ page }) => {
+  test('no external requests on Format JSON tool — fail if 404 or missing UI', async ({ page }) => {
     const externalRequests: string[] = [];
     page.on('request', (req) => {
       if (!isAllowed(req.url())) {
@@ -67,11 +67,9 @@ test.describe('Privacy: No external network requests', () => {
       }
     });
 
-    // Test the 3 sample tools from Step 2
+    // Only Format JSON tool exists in Phase 1
     const tools = [
       { category: 'text', tool: 'format-json', shell: 'text' },
-      { category: 'images', tool: 'compress', shell: 'file' },
-      { category: 'pdfs', tool: 'merge', shell: 'batch' },
     ];
 
     for (const { category, tool, shell } of tools) {

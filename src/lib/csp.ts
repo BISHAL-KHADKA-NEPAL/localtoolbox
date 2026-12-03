@@ -7,8 +7,8 @@
 
 export const CSP_DIRECTIVES = {
   'default-src': ["'self'"],
-  'script-src': ["'self'", "'wasm-unsafe-eval'"], // WASM needs unsafe-eval for compilation
-  'style-src': ["'self'", "'unsafe-inline'"], // Astro inlines critical CSS
+  'script-src': ["'self'", "'wasm-unsafe-eval'"], // WASM needs wasm-unsafe-eval for compilation
+  'style-src': ["'self'"], // No unsafe-inline; critical CSS extracted to file
   'img-src': ["'self'", 'data:', 'blob:'], // Generated previews, data URLs
   'font-src': ["'self'", 'data:'],
   'connect-src': ["'self'"], // BLOCKS all external requests (API calls, uploads, analytics)

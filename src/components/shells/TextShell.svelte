@@ -6,6 +6,7 @@
 <script lang="ts">
   import type { ToolMeta } from '@/lib/registry';
   import { onMount } from 'svelte';
+  import { getProcessFn } from '@/lib/client-processes';
 
   interface Props {
     meta: ToolMeta & { shell: 'text'; config: import('@/components/shells/types').TextShellConfig };
@@ -18,12 +19,21 @@
   let isProcessing = $state(false);
   let error = $state<string | null>(null);
 
-  // Load process function dynamically
+  // Reactive state for options - initialized from defaults
+  let optionValues = $state<Record<string, unknown>>({});
+
+  // Load process function from client registry
   let processFn: import('@/lib/registry').TextProcessFn | null = null;
 
-  onMount(async () => {
-    const mod = await import(`../../../tools/${meta.category}/${meta.slug}/process.ts`);
-    processFn = mod.process;
+  onMount(() => {
+    processFn = getProcessFn(meta.category, meta.slug) as import('@/lib/registry').TextProcessFn | null;
+    if (!processFn) {
+      console.error(`No process function found for ${meta.category}/${meta.slug}`);
+    }
+    // Initialize option values from defaults
+    for (const opt of meta.config.options) {
+      optionValues[opt.key] = opt.default;
+    }
   });
 
   async function handleProcess() {
@@ -33,10 +43,10 @@
     try {
       const controller = new AbortController();
       const result = await processFn({
-        input: { text: inputText, options: getOptions() },
+        text: inputText,
+        options: { ...optionValues },
         signal: controller.signal,
-        reportProgress: () => {},
-        log: () => {},
+        onProgress: () => {},
       });
       outputText = result.text;
     } catch (e) {
@@ -44,15 +54,6 @@
     } finally {
       isProcessing = false;
     }
-  }
-
-  function getOptions() {
-    const opts: Record<string, unknown> = {};
-    for (const opt of meta.config.options) {
-      // In real implementation, read from UI state
-      opts[opt.key] = opt.default;
-    }
-    return opts;
   }
 
   function copyOutput() {
@@ -72,6 +73,17 @@
   // Debounced live preview
   let debounceTimer: ReturnType<typeof setTimeout>;
   $effect(() => {
+    if (inputText && processFn && !isProcessing) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(handleProcess, 300);
+    }
+  });
+
+  // Re-run on option changes
+  $effect(() => {
+    // This effect runs when optionValues changes
+    // We just need to reference it to trigger re-run
+    Object.values(optionValues);
     if (inputText && processFn && !isProcessing) {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(handleProcess, 300);
@@ -120,20 +132,20 @@
         <div class="option">
           <label for={opt.key}>{opt.label}</label>
           {#if opt.type === 'range'}
-            <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} value={opt.default} />
-            <output>{opt.default}</output>
+            <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} bind:value={optionValues[opt.key]} />
+            <output>{optionValues[opt.key]}</output>
           {:else if opt.type === 'select'}
-            <select id={opt.key} value={opt.default}>
+            <select id={opt.key} bind:value={optionValues[opt.key]}>
               {#each opt.options as o}
                 <option value={o.value}>{o.label}</option>
               {/each}
             </select>
           {:else if opt.type === 'boolean'}
-            <label class="checkbox"><input type="checkbox" id={opt.key} checked={opt.default} /> {opt.label}</label>
+            <label class="checkbox"><input type="checkbox" id={opt.key} bind:checked={optionValues[opt.key]} /> {opt.label}</label>
           {:else if opt.type === 'text'}
-            <input type="text" id={opt.key} placeholder={opt.placeholder} value={opt.default} />
+            <input type="text" id={opt.key} placeholder={opt.placeholder} bind:value={optionValues[opt.key]} />
           {:else if opt.type === 'color'}
-            <input type="color" id={opt.key} value={opt.default} />
+            <input type="color" id={opt.key} bind:value={optionValues[opt.key]} />
           {/if}
           {#if opt.help}<span class="help">{opt.help}</span>{/if}
         </div>

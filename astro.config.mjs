@@ -74,7 +74,7 @@ export default defineConfig({
   prefetch: false,
   trailingSlash: 'never',
   build: {
-    inlineStylesheets: 'auto',
+    inlineStylesheets: 'never',
     assets: '_assets',
   },
 });

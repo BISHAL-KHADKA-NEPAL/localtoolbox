@@ -2,22 +2,11 @@
  * Middleware to inject security headers locally.
  * Cloudflare Pages applies these via public/_headers, but the dev/preview server doesn't.
  * This ensures privacy tests can verify headers locally.
+ * Uses CSP from src/lib/csp.ts as single source of truth.
  */
 
 import { defineMiddleware } from 'astro:middleware';
-
-const CSP_HEADER = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "worker-src 'self' blob:",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join('; ');
+import { CSP_HEADER } from '@/lib/csp';
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': CSP_HEADER,

@@ -290,13 +290,17 @@ export interface ToolRegistry {
 export async function loadRegistry(): Promise<ToolRegistry> {
   // This uses import.meta.glob which runs at build time in Astro
   // The glob pattern finds every meta.ts in src/tools/*/*/
-  const modules = import.meta.glob<ToolMetaModule>('../../tools/*/*/meta.ts', { eager: true });
+  // From src/lib/registry.ts, tools is at ../tools
+  const modules = import.meta.glob<ToolMetaModule>('../tools/*/*/meta.ts', { eager: true });
+
+  console.log('[Registry] Found modules:', Object.keys(modules));
 
   const tools = new Map<string, ToolMeta>();
   const liveByCategory = new Map<CategorySlug, ToolMeta[]>();
   const liveTools: ToolMeta[] = [];
 
   for (const [path, mod] of Object.entries(modules)) {
+    console.log('[Registry] Processing:', path, mod);
     const meta = mod.meta;
 
     // Validate category
