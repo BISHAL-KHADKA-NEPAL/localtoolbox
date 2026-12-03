@@ -1,0 +1,50 @@
+---
+/**
+ * Category landing page — shows all live tools in a category.
+ */
+import type { GetStaticPaths, AstroProps } from 'astro';
+import { loadRegistry, getLiveToolsForCategory } from '@/lib/registry';
+import { categories, getCategory, type CategorySlug } from '@/content/categories';
+import { CSP_META_TAG } from '@/lib/csp';
+import Layout from '@/layouts/CategoryLayout.astro';
+
+export interface Props {
+  category: CategorySlug;
+}
+
+export const getStaticPaths: GetStaticPaths<Props> = async () => {
+  return categories.map((cat) => ({
+    params: { category: cat.slug },
+    props: { category: cat.slug },
+  }));
+};
+
+const { category } = Astro.props;
+const registry = await loadRegistry();
+const catInfo = getCategory(category);
+const tools = getLiveToolsForCategory(registry, category);
+---
+
+<Layout title={catInfo?.title || category} description={catInfo?.description} category={category} tools={tools}>
+  <header class="category-header">
+    <h1>{catInfo?.title || category}</h1>
+    <p>{catInfo?.description}</p>
+  </header>
+
+  <div class="tools-grid">
+    {tools.map((tool) => (
+      <article class="tool-card">
+        <h2><a href={`/${category}/${tool.slug}`}>{tool.title}</a></h2>
+        <p>{tool.description}</p>
+        <div class="tool-meta">
+          <span class="shell-badge shell-{tool.shell}">{tool.shell}</span>
+          <span class="keywords">{tool.keywords.slice(0, 3).join(', ')}</span>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  {tools.length === 0 && (
+    <p class="empty">No tools published in this category yet.</p>
+  )}
+</Layout>

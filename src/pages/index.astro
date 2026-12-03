@@ -1,0 +1,186 @@
+---
+/**
+ * Homepage — hero, search, category grid, featured tools.
+ */
+import { loadRegistry } from '@/lib/registry';
+import { categories } from '@/content/categories';
+import { CSP_META_TAG } from '@/lib/csp';
+import Layout from '@/layouts/HomeLayout.astro';
+
+const registry = await loadRegistry();
+const stats = registry.categoryStats;
+---
+
+<Layout title="Local Toolbox — 546 Privacy-First Browser Tools" description="Process images, PDFs, code, data, and more — entirely in your browser. No uploads. No server. Complete privacy.">
+  <header class="hero">
+    <h1>Local Toolbox</h1>
+    <p class="tagline">546 browser-based tools that process files locally with complete privacy.</p>
+    <p class="subtitle">No uploads. No server. No tracking. Everything runs on your device.</p>
+    <div class="hero-actions">
+      <a href="/categories/images" class="btn primary">Browse Tools</a>
+      <a href="#search" class="btn secondary">Search Tools</a>
+    </div>
+    <div class="trust-badges">
+      <span>✓ Zero external requests</span>
+      <span>✓ Works offline</span>
+      <span>✓ Open source</span>
+    </div>
+  </header>
+
+  <section id="search" class="search-section" aria-labelledby="search-heading">
+    <div class="container">
+      <h2 id="search-heading" class="visually-hidden">Search tools</h2>
+      <div class="search-box" role="search">
+        <label for="search-input" class="visually-hidden">Search tools</label>
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input type="search" id="search-input" placeholder="Search tools… (e.g., compress, merge, format, hash)" autocomplete="off" aria-label="Search tools" />
+        <kbd class="search-hint">/</kbd>
+      </div>
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+  </section>
+
+  <section class="categories-section" aria-labelledby="categories-heading">
+    <div class="container">
+      <header class="section-header">
+        <h2 id="categories-heading">Browse by Category</h2>
+        <p>12 categories, 546 tools — all local, all private</p>
+      </header>
+      <div class="categories-grid">
+        {categories.map((cat) => {
+          const count = stats.get(cat.slug) || 0;
+          return (
+            <article class="category-card">
+              <a href={`/categories/${cat.slug}`}>
+                <div class="category-icon">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" data-lucide={cat.icon}>
+                    <!-- Icon will be replaced by Lucide or custom SVG -->
+                  </svg>
+                </div>
+                <h3>{cat.title}</h3>
+                <p>{cat.description}</p>
+                <span class="tool-count">{count} tools</span>
+              </a>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="featured-section" aria-labelledby="featured-heading">
+    <div class="container">
+      <header class="section-header">
+        <h2 id="featured-heading">Popular Tools</h2>
+        <p>Start with these high-demand tools</p>
+      </header>
+      <div class="featured-grid">
+        {[
+          { category: 'images', slug: 'compress', title: 'Compress Image', desc: 'Reduce JPEG/PNG/WebP size with mozjpeg/oxipng' },
+          { category: 'pdfs', slug: 'merge', title: 'Merge PDFs', desc: 'Combine multiple PDFs into one' },
+          { category: 'text', slug: 'format-json', title: 'Format JSON', desc: 'Pretty-print, minify, validate JSON' },
+          { category: 'developer', slug: 'format-code', title: 'Format Code', desc: 'Prettier for JS/TS/CSS/HTML' },
+          { category: 'security', slug: 'password', title: 'Password Generator', desc: 'Secure passwords & passphrases' },
+          { category: 'design', slug: 'placeholder', title: 'Placeholder Image', desc: 'Generate dummy images with text' },
+        ].map((tool) => (
+          <article class="featured-card">
+            <h3><a href={`/${tool.category}/${tool.slug}`}>{tool.title}</a></h3>
+            <p>{tool.desc}</p>
+            <a href={`/${tool.category}/${tool.slug}`} class="btn outline">Open Tool</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="features-section" aria-labelledby="features-heading">
+    <div class="container">
+      <header class="section-header">
+        <h2 id="features-heading">Why Local Toolbox?</h2>
+      </header>
+      <div class="features-grid">
+        <article class="feature">
+          <h3>Complete Privacy</h3>
+          <p>Strict CSP blocks all external connections. Your files never leave your browser.</p>
+        </article>
+        <article class="feature">
+          <h3>Works Offline</h3>
+          <p>Install as PWA. All tools work without internet after first visit.</p>
+        </article>
+        <article class="feature">
+          <h3>No Limits</h3>
+          <p>Process files up to 100MB+. No quotas, no accounts, no restrictions.</p>
+        </article>
+        <article class="feature">
+          <h3>Open Source</h3>
+          <p>MIT licensed. Audit the code. Self-host if you want.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Search functionality (Pagefind client-side)
+  // Will be enhanced when Pagefind index is built
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.target.matches('input, textarea')) {
+      e.preventDefault();
+      document.getElementById('search-input')?.focus();
+    }
+  });
+</script>
+
+<style>
+  .hero { text-align: center; padding: 4rem 1.5rem; background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-hover) 100%); border-bottom: 1px solid var(--color-border); }
+  .hero h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin: 0 0 1rem; background: linear-gradient(135deg, var(--color-primary), #00a3e0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .tagline { font-size: clamp(1.125rem, 2.5vw, 1.5rem); color: var(--color-muted); margin: 0 0 0.5rem; font-weight: 500; }
+  .subtitle { font-size: 1rem; color: var(--color-muted); margin: 0 0 2rem; max-width: 600px; margin-left: auto; margin-right: auto; }
+  .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem; }
+  .btn { display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 1rem; transition: all 0.15s; }
+  .btn.primary { background: var(--color-primary); color: white; border: none; }
+  .btn.primary:hover { background: var(--color-primary-hover); }
+  .btn.secondary { background: transparent; color: var(--color-primary); border: 2px solid var(--color-primary); }
+  .btn.secondary:hover { background: var(--color-primary); color: white; }
+  .btn.outline { background: transparent; color: var(--color-primary); border: 1px solid var(--color-primary); padding: 0.5rem 1rem; font-size: 0.875rem; }
+  .btn.outline:hover { background: var(--color-primary); color: white; }
+  .trust-badges { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; font-size: 0.875rem; color: var(--color-muted); }
+  .search-section { padding: 2rem 0; }
+  .search-box { position: relative; max-width: 600px; margin: 0 auto; }
+  .search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
+  .search-box input { width: 100%; padding: 1rem 1rem 1rem 3rem; font-size: 1.125rem; border: 2px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); }
+  .search-box input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0,102,204,0.15); }
+  .search-hint { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--color-muted); background: var(--color-bg-hover); padding: 0.125rem 0.375rem; border-radius: 3px; }
+  .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 0.5rem; box-shadow: 0 8px 24px rgba(0,0,0,0.1); z-index: 10; max-height: 400px; overflow: auto; }
+  .categories-section, .featured-section, .features-section { padding: 4rem 0; }
+  .section-header { text-align: center; margin-bottom: 3rem; }
+  .section-header h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 0.5rem; }
+  .section-header p { color: var(--color-muted); font-size: 1.125rem; margin: 0; }
+  .categories-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 600px) { .categories-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 900px) { .categories-grid { grid-template-columns: repeat(4, 1fr); } }
+  .category-card { border: 1px solid var(--color-border); border-radius: 12px; padding: 1.5rem; background: var(--color-bg); text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; height: 100%; }
+  .category-card:hover { border-color: var(--color-primary); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .category-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--color-primary); display: flex; align-items: center; justify-content: center; color: white; margin-bottom: 1rem; }
+  .category-card h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+  .category-card p { margin: 0 0 1rem; color: var(--color-muted); font-size: 0.875rem; flex: 1; }
+  .tool-count { font-size: 0.75rem; color: var(--color-primary); font-weight: 600; }
+  .featured-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 600px) { .featured-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 900px) { .featured-grid { grid-template-columns: repeat(3, 1fr); } }
+  .featured-card { border: 1px solid var(--color-border); border-radius: 8px; padding: 1.5rem; background: var(--color-bg); display: flex; flex-direction: column; }
+  .featured-card h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+  .featured-card h3 a { color: var(--color-text); text-decoration: none; }
+  .featured-card h3 a:hover { color: var(--color-primary); }
+  .featured-card p { margin: 0 0 1rem; color: var(--color-muted); font-size: 0.875rem; flex: 1; }
+  .features-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+  @media (min-width: 600px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 900px) { .features-grid { grid-template-columns: repeat(4, 1fr); } }
+  .feature { padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
+  .feature h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+  .feature p { margin: 0; color: var(--color-muted); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+</style>

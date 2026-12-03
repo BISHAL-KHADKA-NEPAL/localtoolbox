@@ -1,0 +1,49 @@
+---
+/**
+ * Dynamic route for all tools — generates one static HTML page per live tool.
+ * getStaticPaths reads the registry (built from import.meta.glob) and creates
+ * paths only for tools with status: 'live'.
+ */
+import type { GetStaticPaths, AstroProps } from 'astro';
+import { loadRegistry, getToolStaticPaths } from '@/lib/registry';
+import { CSP_META_TAG } from '@/lib/csp';
+import ToolPage from '@/components/ToolPage.astro';
+
+export interface Props {
+  meta: import('@/lib/registry').ToolMeta;
+}
+
+export const getStaticPaths: GetStaticPaths<Props> = async () => {
+  const registry = await loadRegistry();
+  return getToolStaticPaths(registry);
+};
+
+const { meta } = Astro.props;
+const category = meta.category;
+const tool = meta.slug;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{meta.title} | Local Toolbox</title>
+    <meta name="description" content={meta.description} />
+    <meta name="keywords" content={meta.keywords.join(', ')} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />
+    {CSP_META_TAG}
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={meta.title} />
+    <meta name="twitter:description" content={meta.description} />
+  </head>
+  <body>
+    <ToolPage meta={meta} client:load />
+  </body>
+</html>

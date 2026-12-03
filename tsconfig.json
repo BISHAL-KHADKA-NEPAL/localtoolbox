@@ -1,0 +1,23 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "jsxImportSource": "svelte",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@@/*": ["*"]
+    },
+    "types": ["astro/client", "vite/client", "svelte", "@vite-pwa/astro/client"]
+  },
+  "include": ["src/**/*", "scripts/**/*", "tests/**/*", "astro.config.mjs", "vite.config.ts"],
+  "exclude": ["node_modules", "dist", ".astro"]
+}

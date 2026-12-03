@@ -1,0 +1,120 @@
+---
+/**
+ * ToolPage — routes to the correct shell component based on meta.shell.
+ * This is the only component that knows about all 4 shells.
+ * Each shell is a Svelte island (client:load) for interactivity.
+ */
+import type { ToolMeta, ShellType } from '@/lib/registry';
+import TextShell from '@/components/shells/TextShell.svelte';
+import FileShell from '@/components/shells/FileShell.svelte';
+import BatchShell from '@/components/shells/BatchShell.svelte';
+import GeneratorShell from '@/components/shells/GeneratorShell.svelte';
+
+interface Props {
+  meta: ToolMeta;
+}
+
+const { meta } = Astro.props;
+const { shell } = meta;
+---
+
+<main class="tool-page">
+  <header class="tool-header">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href={`/categories/${meta.category}`}>{meta.category}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{meta.title}</span>
+    </nav>
+    <h1>{meta.title}</h1>
+    <p class="tool-description">{meta.description}</p>
+  </header>
+
+  <div class="tool-shell">
+    {shell === 'text' && (
+      <TextShell meta={meta} client:load />
+    )}
+    {shell === 'file' && (
+      <FileShell meta={meta} client:load />
+    )}
+    {shell === 'batch' && (
+      <BatchShell meta={meta} client:load />
+    )}
+    {shell === 'generator' && (
+      <GeneratorShell meta={meta} client:load />
+    )}
+  </div>
+
+  <footer class="tool-footer">
+    <p>Processed locally in your browser. No uploads. No server.</p>
+    <nav aria-label="Related tools">
+      {meta.related && meta.related.length > 0 && (
+        <>
+          <span>Related:</span>
+          <ul>
+            {meta.related.map((slug) => (
+              <li><a href={`/${meta.category}/${slug}`}>{slug}</a></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </nav>
+  </footer>
+</main>
+
+<style>
+  .tool-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+  }
+  .tool-header {
+    margin-bottom: 2rem;
+  }
+  .breadcrumb {
+    font-size: 0.875rem;
+    color: var(--color-muted, #666);
+    margin-bottom: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--color-link, #0066cc);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover { text-decoration: underline; }
+  .breadcrumb span[aria-hidden] { user-select: none; }
+  h1 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    margin: 0 0 0.5rem;
+    line-height: 1.2;
+  }
+  .tool-description {
+    font-size: 1.125rem;
+    color: var(--color-muted, #666);
+    max-width: 60ch;
+  }
+  .tool-shell { margin-bottom: 2rem; }
+  .tool-footer {
+    border-top: 1px solid var(--color-border, #e0e0e0);
+    padding-top: 1.5rem;
+    font-size: 0.875rem;
+    color: var(--color-muted, #666);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .tool-footer nav ul {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tool-footer a { color: var(--color-link, #0066cc); }
+</style>

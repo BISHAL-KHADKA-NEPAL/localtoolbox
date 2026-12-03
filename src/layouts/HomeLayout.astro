@@ -1,0 +1,108 @@
+---
+/**
+ * Homepage layout — minimal wrapper with header/footer.
+ */
+import { CSP_META_TAG } from '@/lib/csp';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={Astro.site} />
+    {CSP_META_TAG}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={Astro.site} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0066cc" />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <header class="site-header">
+      <div class="container">
+        <a href="/" class="logo" aria-label="Local Toolbox — Home">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="28" height="28" rx="6" />
+            <path d="M8 12h16M8 16h12M8 20h8" stroke-linecap="round" />
+          </svg>
+          <span>Local Toolbox</span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/categories/images">Images</a></li>
+            <li><a href="/categories/pdfs">PDFs</a></li>
+            <li><a href="/categories/developer">Developer</a></li>
+            <li><a href="/categories/data">Data</a></li>
+            <li><a href="/categories/text">Text</a></li>
+            <li><a href="/categories/design">Design</a></li>
+            <li><a href="/categories/media">Media</a></li>
+            <li><a href="/categories/security">Security</a></li>
+            <li><a href="/categories/business">Business</a></li>
+            <li><a href="/categories/social">Social</a></li>
+            <li><a href="/categories/converters">Converters</a></li>
+            <li><a href="/categories/calculators">Calculators</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <p>Local Toolbox — 546 browser-based tools. No uploads. No server. Complete privacy.</p>
+        <p><a href="/privacy">Privacy Policy</a> • <a href="/about">About</a> • <a href="https://github.com/local-toolbox/local-toolbox">GitHub</a></p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :root {
+    --color-bg: #ffffff;
+    --color-text: #1a1a1a;
+    --color-muted: #6b6b6b;
+    --color-border: #e5e5e5;
+    --color-primary: #0066cc;
+    --color-primary-hover: #0052a3;
+    --color-bg-hover: #f5f5f5;
+    --color-error: #dc2626;
+    --max-width: 1200px;
+    --spacing: 1.5rem;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--color-bg); color: var(--color-text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
+  .skip-link { position: absolute; top: -100%; left: 50%; transform: translateX(-50%); padding: 0.75rem 1.5rem; background: var(--color-primary); color: white; border-radius: 4px; z-index: 100; text-decoration: none; }
+  .skip-link:focus { top: 1rem; }
+  .container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 var(--spacing); }
+  .site-header { border-bottom: 1px solid var(--color-border); padding: 1rem 0; position: sticky; top: 0; background: var(--color-bg); z-index: 50; }
+  .site-header .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--color-text); font-weight: 700; font-size: 1.125rem; }
+  .logo svg { color: var(--color-primary); flex-shrink: 0; }
+  .main-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+  .main-nav a { display: block; padding: 0.5rem 0.75rem; border-radius: 4px; text-decoration: none; color: var(--color-text); font-size: 0.875rem; font-weight: 500; }
+  .main-nav a:hover { background: var(--color-bg-hover); }
+  main { flex: 1; }
+  .site-footer { border-top: 1px solid var(--color-border); padding: 2rem 0; margin-top: auto; color: var(--color-muted); font-size: 0.875rem; }
+  .site-footer .container { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; text-align: center; }
+  .site-footer a { color: var(--color-primary); text-decoration: none; }
+  .site-footer a:hover { text-decoration: underline; }
+</style>

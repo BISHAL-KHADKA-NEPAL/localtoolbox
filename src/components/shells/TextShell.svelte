@@ -1,0 +1,198 @@
+<!--
+  TextShell — Text in → Text out
+  Used for: formatters, converters, encoders, generators that output text.
+  Example: Format JSON, Base64, Hash, Regex, Diff
+-->
+<script lang="ts">
+  import type { ToolMeta } from '@/lib/registry';
+  import { onMount } from 'svelte';
+
+  interface Props {
+    meta: ToolMeta & { shell: 'text'; config: import('@/components/shells/types').TextShellConfig };
+  }
+
+  let { meta }: Props = $props();
+
+  let inputText = $state('');
+  let outputText = $state('');
+  let isProcessing = $state(false);
+  let error = $state<string | null>(null);
+
+  // Load process function dynamically
+  let processFn: import('@/lib/registry').TextProcessFn | null = null;
+
+  onMount(async () => {
+    const mod = await import(`../../../tools/${meta.category}/${meta.slug}/process.ts`);
+    processFn = mod.process;
+  });
+
+  async function handleProcess() {
+    if (!processFn || isProcessing) return;
+    isProcessing = true;
+    error = null;
+    try {
+      const controller = new AbortController();
+      const result = await processFn({
+        input: { text: inputText, options: getOptions() },
+        signal: controller.signal,
+        reportProgress: () => {},
+        log: () => {},
+      });
+      outputText = result.text;
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Processing failed';
+    } finally {
+      isProcessing = false;
+    }
+  }
+
+  function getOptions() {
+    const opts: Record<string, unknown> = {};
+    for (const opt of meta.config.options) {
+      // In real implementation, read from UI state
+      opts[opt.key] = opt.default;
+    }
+    return opts;
+  }
+
+  function copyOutput() {
+    navigator.clipboard.writeText(outputText);
+  }
+
+  function downloadOutput() {
+    const blob = new Blob([outputText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${meta.slug}-output.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Debounced live preview
+  let debounceTimer: ReturnType<typeof setTimeout>;
+  $effect(() => {
+    if (inputText && processFn && !isProcessing) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(handleProcess, 300);
+    }
+  });
+</script>
+
+<div class="text-shell">
+  <div class="panes">
+    <section class="pane input-pane">
+      <label for="input" class="visually-hidden">Input text</label>
+      <textarea
+        id="input"
+        bind:value={inputText}
+        placeholder={meta.config.placeholder || 'Enter text...'}
+        class="code-input"
+        spellcheck="false"
+        aria-label="Input text"
+      ></textarea>
+      <div class="pane-actions">
+        <button onclick={handleProcess} disabled={isProcessing || !inputText}>
+          {isProcessing ? 'Processing…' : 'Process'}
+        </button>
+        {#if error}
+          <span class="error" role="alert">{error}</span>
+        {/if}
+      </div>
+    </section>
+
+    <section class="pane output-pane">
+      <div class="output-header">
+        <label for="output" class="visually-hidden">Output text</label>
+        <div class="output-actions">
+          <button onclick={copyOutput} disabled={!outputText}>Copy</button>
+          <button onclick={downloadOutput} disabled={!outputText}>Download</button>
+        </div>
+      </div>
+      <pre class="code-output" aria-label="Output"><code>{outputText || 'Output appears here…'}</code></pre>
+    </section>
+  </div>
+
+  {#if meta.config.options.length > 0}
+    <aside class="options-panel">
+      <h3>Options</h3>
+      {#each meta.config.options as opt}
+        <div class="option">
+          <label for={opt.key}>{opt.label}</label>
+          {#if opt.type === 'range'}
+            <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} value={opt.default} />
+            <output>{opt.default}</output>
+          {:else if opt.type === 'select'}
+            <select id={opt.key} value={opt.default}>
+              {#each opt.options as o}
+                <option value={o.value}>{o.label}</option>
+              {/each}
+            </select>
+          {:else if opt.type === 'boolean'}
+            <label class="checkbox"><input type="checkbox" id={opt.key} checked={opt.default} /> {opt.label}</label>
+          {:else if opt.type === 'text'}
+            <input type="text" id={opt.key} placeholder={opt.placeholder} value={opt.default} />
+          {:else if opt.type === 'color'}
+            <input type="color" id={opt.key} value={opt.default} />
+          {/if}
+          {#if opt.help}<span class="help">{opt.help}</span>{/if}
+        </div>
+      {/each}
+    </aside>
+  {/if}
+</div>
+
+<style>
+  .text-shell { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+  @media (min-width: 768px) { .text-shell { grid-template-columns: 1fr 1fr 280px; } }
+  .panes { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 768px) { .panes { grid-template-columns: 1fr 1fr; } }
+  .pane { display: flex; flex-direction: column; min-height: 400px; }
+  .code-input, .code-output {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    padding: 1rem;
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 6px;
+    background: var(--color-bg-code, #fafafa);
+    color: var(--color-text, #111);
+    resize: vertical;
+    min-height: 300px;
+  }
+  .code-input { width: 100%; box-sizing: border-box; }
+  .code-output { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .pane-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+  .error { color: var(--color-error, #dc2626); font-size: 0.875rem; }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .output-actions { display: flex; gap: 0.5rem; }
+  button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 4px;
+    background: var(--color-bg, white);
+    color: var(--color-text, #111);
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  button:hover:not(:disabled) { background: var(--color-bg-hover, #f5f5f5); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .options-panel {
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 6px;
+    padding: 1rem;
+    background: var(--color-bg, white);
+    height: fit-content;
+    max-height: 600px;
+    overflow-y: auto;
+  }
+  .options-panel h3 { margin: 0 0 1rem; font-size: 1rem; }
+  .option { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+  .option label { font-weight: 500; font-size: 0.875rem; }
+  .option input[type="range"] { width: 100%; }
+  .option output { font-size: 0.75rem; color: var(--color-muted, #666); }
+  .option .help { font-size: 0.75rem; color: var(--color-muted, #666); }
+  .checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: normal; cursor: pointer; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+</style>
