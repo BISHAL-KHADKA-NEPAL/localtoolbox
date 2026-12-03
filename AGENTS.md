@@ -25,16 +25,26 @@
 - [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
 
 **Next (in order)**
+- [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
+- [ ] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
+- [ ] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
+- [ ] **Rotate Pages** (`pdfs/rotate-pages`) — *Turn PDF pages 90°, 180°, or 270° — all pages or just a range you enter. Rotation adds to any existing rotation.* FileShell, pdf-lib in worker.
+- [ ] **Split PDF** (`pdfs/split`) — *Split a PDF into separate files by page ranges, one file per page, or one file every N pages.* ⛔ BLOCKED: needs approval of the ZIP-output + shell proposal below.
+- [ ] **Reorder Pages** (`pdfs/reorder-pages`) — *Rearrange the pages of a PDF by dragging and dropping page thumbnails, then download the reordered file.* ⛔ BLOCKED: needs approval of the thumbnail-shell proposal below.
 - [ ] Image tools: enforce a **pixel-dimension limit** (reject e.g. > 12000×12000 or dimension-based memory guard before decode; configurable via meta)
 - [ ] Compress Image: add a **PNG compression test** (OxiPNG path: valid PNG output, ≤ input size, correct magic bytes)
 - [ ] Add an **offline test**: after first use of wasm tools, go offline and re-run — wasm must be served from Workbox runtime cache (CacheFirst on `*.wasm`), and assert `.wasm` files are NOT in the precache manifest
 - [ ] E2E-prove the OPFS large-output path (unit-tested only so far; needs a >64 MB output fixture or a lowered test threshold)
-- [ ] Remaining Phase 1 tools per PHASE1_TOOLS.md (28 total → 3 done)
+- [ ] Remaining Phase 1 tools per PHASE1_TOOLS.md (28 base + 5 new PDF tools → 3 done + parser)
 - [ ] Move heavy text processing (10 MB) to a Worker → un-skip WebKit large-input test
 - [ ] WebP support for Compress Image (`@jsquash/webp`)
 - [ ] Pagefind search index + client search wiring
 - [ ] Lighthouse ≥90 audit pass; bundle-size budget check in CI
 - [ ] Sponsor banner slot (static, self-hosted); CONTRIBUTING + tool authoring guide
+
+**Proposal pending approval (blocks Split PDF + Reorder Pages)**
+1. **ZIP output for Split PDF**: when splitting produces multiple files, stream them into a ZIP client-side. Proposal: use `client-zip` (~2 KB, zero deps, MIT, works on ReadableStreams in a worker) instead of JSZip (~100 KB, buffered). Output: `split-<basename>.zip`. Need your OK on the dependency + naming.
+2. **Thumbnail-based shell for Reorder Pages**: a fifth shell mode (`PageShell` or a BatchShell variant) that renders per-page previews via `pdf.js` (render page → OffscreenCanvas → dataURL thumbnail), supports drag-and-drop reordering with a grid, then rebuilds the PDF via pdf-lib in the worker. Adds a dependency (`pdf.js` ~300 KB lazy chunk, Apache-2.0). Alternatives: (a) no thumbnails — plain ordered list with ↑/↓ (no new deps, but not what you asked); (b) pdf.js-dist only for rendering, thumbnails capped at e.g. 120 px wide. Need your OK on pdf.js + the grid interaction.
 
 **Known constraints**
 - WebKit OOM on 10 MB textarea processing (renderer crash) — Phase 2 worker move
