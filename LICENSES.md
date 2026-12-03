@@ -1,8 +1,8 @@
 # License Audit
 
-Generated: 2026-12-03T19:02:13.358Z
+Generated: 2026-12-03T19:50:10.216Z
 
-Total packages: 20
+Total packages: 22
 Flagged (AGPL/GPL): 0
 Unknown/Other: 0
 
@@ -18,7 +18,9 @@ Unknown/Other: 0
 | @types/node | 22.20.7 | MIT | [link](https://github.com/DefinitelyTyped/DefinitelyTyped.git) |
 | @vite-pwa/astro | 1.2.0 | MIT | [link](git+https://github.com/vite-pwa/astro.git) |
 | astro | 5.18.2 | MIT | [link](git+https://github.com/withastro/astro.git) |
+| client-zip | 2.6.0 | MIT | [link](git+ssh://git@github.com/Touffy/client-zip.git) |
 | eslint | 9.39.5 | MIT | [link](https://eslint.org) |
+| fflate | 0.8.3 | MIT | [link](https://101arrowz.github.io/fflate) |
 | idb | 8.0.4 | ISC | [link](git://github.com/jakearchibald/idb.git) |
 | pagefind | 1.6.0 | MIT | [link](https://github.com/Pagefind/pagefind) |
 | pdf-lib | 1.17.1 | MIT | [link](https://pdf-lib.js.org) |
