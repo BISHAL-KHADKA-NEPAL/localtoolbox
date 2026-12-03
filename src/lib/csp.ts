@@ -11,6 +11,10 @@ export const CSP_DIRECTIVES = {
   'style-src': ["'self'"], // No unsafe-inline; critical CSS extracted to file
   'img-src': ["'self'", 'data:', 'blob:'], // Generated previews, data URLs
   'font-src': ["'self'", 'data:'],
+  // blob: covers locally-generated media only (Extract Audio's <video> probe) —
+  // same precedent as img-src blob:. No remote origins. Header AND meta must match:
+  // browsers enforce the intersection of both.
+  'media-src': ["'self'", 'blob:'],
   'connect-src': ["'self'"], // BLOCKS all external requests (API calls, uploads, analytics)
   'worker-src': ["'self'", 'blob:'], // Web Workers
   'frame-ancestors': ["'none'"], // Prevent clickjacking

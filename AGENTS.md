@@ -18,13 +18,14 @@
 - [x] Canary test: external fetch blocked + CSP violation reported (3 browsers)
 - [x] **Tool 1 live: Format JSON** (TextShell) — 13 unit + 9 E2E tests; live preview disabled >1 MB
 - [x] **Tool 2 live: Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
+- [x] **Extract Audio from Video (WAV)** (media/extract-audio) — *Pull the audio track out of a video and download it as a WAV file, decoded natively by your browser — no uploads, no server. MP3 output is not supported (WAV only).* AudioContext.decodeAudioData + pure-JS 16-bit PCM WAV encoder. **Runs on the MAIN THREAD, not in a worker** (decodeAudioData is a DOM API). Caps: 200 MB file, 30 min duration (when the container reports one), 750 MB decoded-PCM memory guard. Note: MediaRecorder-produced WebM has no duration header — probe returns non-finite and the PCM cap guards memory instead. Compatibility matrix in E2E (2026-12): Chromium+MP4 ✓, Chromium+WebM ✓, Chrome+MP4 ✓, Chrome+WebM ✓, no-audio → clear error ✓; WebKit: MediaRecorder fixtures not recordable in the test env (skipped).
 - [x] **Tool 3 live: Merge PDFs** (BatchShell, outputMode 'single', pdf-lib **in a worker**, ↑/↓ reordering; encrypted/corrupt/non-PDF skipped with clear per-file messages — never crashes; merged page count verified via download)
 - [x] Lazy process loading (`import.meta.glob` non-eager) — each tool's process.ts is its own chunk
 - [x] Registry validation: folder/category mismatch, folder/slug mismatch, duplicates → build fails (unit-tested)
 - [x] Worker protocol (`src/lib/workers/protocol.ts`): run/**run-batch**/cancel/progress/result/error; static factory map in `client.ts`
 - [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
 
-**Next (in order: Split ✅ → Password Generator ✅ → Extract Audio → Reorder Pages)**
+**Next (in order: Split ✅ → Password Generator ✅ → Extract Audio ✅ → Reorder Pages)**
 - [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
 - [x] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
 - [x] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
@@ -35,12 +36,13 @@
 - [ ] Compress Image: add a **PNG compression test** (OxiPNG path: valid PNG output, ≤ input size, correct magic bytes)
 - [ ] Add an **offline test**: after first use of wasm tools, go offline and re-run — wasm must be served from Workbox runtime cache (CacheFirst on `*.wasm`), and assert `.wasm` files are NOT in the precache manifest
 - [ ] E2E-prove the OPFS large-output path (unit-tested only so far; needs a >64 MB output fixture or a lowered test threshold)
-- [ ] Remaining Phase 1 tools (base 28 + 5 new PDF tools → 5 done: Format JSON, Compress Image, Merge PDFs, Extract/Delete/Rotate/Split Pages, Password Generator)
+- [ ] Remaining Phase 1 tools (→ 6 done: Format JSON, Compress Image, Merge PDFs, Extract/Delete/Rotate/Split Pages, Password Generator, Extract Audio). Reorder Pages next.
 - [ ] Move heavy text processing (10 MB) to a Worker → un-skip WebKit large-input test
 - [ ] WebP support for Compress Image (`@jsquash/webp`)
 - [ ] Pagefind search index + client search wiring
 - [ ] Lighthouse ≥90 audit pass; bundle-size budget check in CI
 - [ ] Sponsor banner slot (static, self-hosted); CONTRIBUTING + tool authoring guide
+- [ ] **Phase 2: verify the @ffmpeg/core licence in a scratch branch before shipping it** (official core builds may include GPL codecs via --enable-gpl/libx264; only ship a verified non-GPL build — e.g. custom --disable-gpl audio-only build)
 
 **Proposal status (approved by user, with conditions)**
 1. **ZIP output — APPROVED, SHIPPED** (`client-zip` 2.6.0, MIT, ~2 KB, streaming; `fflate` added as devDependency for test unzipping only).
