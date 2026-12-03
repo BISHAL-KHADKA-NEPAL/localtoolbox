@@ -27,7 +27,7 @@
 **Next (in order)**
 - [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
 - [x] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
-- [ ] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
+- [x] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
 - [ ] **Rotate Pages** (`pdfs/rotate-pages`) — *Turn PDF pages 90°, 180°, or 270° — all pages or just a range you enter. Rotation adds to any existing rotation.* FileShell, pdf-lib in worker.
 - [ ] **Split PDF** (`pdfs/split`) — *Split a PDF into separate files by page ranges, one file per page, or one file every N pages.* ⛔ BLOCKED: needs approval of the ZIP-output + shell proposal below.
 - [ ] **Reorder Pages** (`pdfs/reorder-pages`) — *Rearrange the pages of a PDF by dragging and dropping page thumbnails, then download the reordered file.* ⛔ BLOCKED: needs approval of the thumbnail-shell proposal below.

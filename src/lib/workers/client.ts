@@ -21,6 +21,8 @@ const workerFactories: Record<string, () => Worker> = {
     new Worker(new URL('../../tools/pdfs/merge/worker.ts', import.meta.url), { type: 'module' }),
   'pdfs/extract-pages': () =>
     new Worker(new URL('../../tools/pdfs/extract-pages/worker.ts', import.meta.url), { type: 'module' }),
+  'pdfs/delete-pages': () =>
+    new Worker(new URL('../../tools/pdfs/delete-pages/worker.ts', import.meta.url), { type: 'module' }),
 };
 
 export interface RunInWorkerOptions {
