@@ -9,10 +9,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:server": "tsx scripts/test-server.ts",
     "lint": "eslint . --ext ts,tsx,astro,svelte",
     "format": "prettier --write .",
     "licenses": "tsx scripts/licenses.ts",
-    "check": "astro check"
+    "check": "astro check",
+    "generate:headers": "tsx scripts/generate-headers.ts",
+    "prebuild": "npm run generate:headers"
   },
   "dependencies": {
     "astro": "^5.0.0",

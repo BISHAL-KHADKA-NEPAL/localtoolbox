@@ -90,6 +90,37 @@ test.describe('Privacy: No external network requests', () => {
     }
   });
 
+  test('CSP canary: external fetch blocked with violation reported', async ({ page }) => {
+    // Capture CSP violation reports from the console
+    const cspViolations: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && msg.text().includes('Content Security Policy')) {
+        cspViolations.push(msg.text());
+      }
+    });
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Inject a script that tries to fetch an external URL
+    const result = await page.evaluate(async () => {
+      try {
+        const response = await fetch('https://example.com');
+        return { blocked: false, status: response.status, error: null };
+      } catch (error) {
+        return { blocked: true, status: null, error: (error as Error).message };
+      }
+    });
+
+    // The fetch must be blocked by CSP connect-src 'self'
+    expect(result.blocked, `fetch('https://example.com') was NOT blocked — privacy broken!`).toBe(true);
+
+    // The browser must report a CSP violation in the console
+    // (fetch rejects with generic "Failed to fetch"; the CSP reason is in console)
+    await page.waitForTimeout(500); // allow violation report to surface
+    expect(cspViolations.length, 'No CSP violation reported in console').toBeGreaterThan(0);
+    console.log('CSP violation captured:', cspViolations[0]);
+  });
+
   test('CSP enforced: connect-src self blocks external requests', async ({ page }) => {
     const response = await page.goto('/', { waitUntil: 'networkidle' });
     expect(response?.status()).toBe(200);

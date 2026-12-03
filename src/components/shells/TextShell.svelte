@@ -22,6 +22,10 @@
   // Reactive state for options - initialized from defaults
   let optionValues = $state<Record<string, unknown>>({});
 
+  // Size threshold: disable live preview for large inputs (> 1 MB)
+  const LIVE_PREVIEW_THRESHOLD = 1024 * 1024; // 1 MB
+  let livePreviewDisabled = $derived(inputText.length > LIVE_PREVIEW_THRESHOLD);
+
   // Load process function from client registry
   let processFn: import('@/lib/registry').TextProcessFn | null = null;
 
@@ -57,7 +61,33 @@
   }
 
   function copyOutput() {
-    navigator.clipboard.writeText(outputText);
+    // Safari fallback: try clipboard API, fallback to selection
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(outputText).catch(() => {
+        // Clipboard API failed (e.g., permission denied), fallback to selection
+        selectOutputForManualCopy();
+      });
+    } else {
+      // Clipboard API not available, fallback to selection
+      selectOutputForManualCopy();
+    }
+  }
+
+  function selectOutputForManualCopy() {
+    const codeOutput = document.querySelector('.code-output code');
+    if (codeOutput) {
+      const range = document.createRange();
+      range.selectNodeContents(codeOutput);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      // Show hint for Safari users
+      const hint = document.createElement('div');
+      hint.className = 'copy-hint';
+      hint.textContent = 'Press Ctrl+C (or Cmd+C on Mac) to copy the selected text';
+      codeOutput.parentElement?.appendChild(hint);
+      setTimeout(() => hint.remove(), 5000);
+    }
   }
 
   function downloadOutput() {
@@ -70,21 +100,21 @@
     URL.revokeObjectURL(url);
   }
 
-  // Debounced live preview
+  // Debounced live preview (disabled for large inputs)
   let debounceTimer: ReturnType<typeof setTimeout>;
   $effect(() => {
-    if (inputText && processFn && !isProcessing) {
+    if (inputText && processFn && !isProcessing && !livePreviewDisabled) {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(handleProcess, 300);
     }
   });
 
-  // Re-run on option changes
+  // Re-run on option changes (also respect size threshold)
   $effect(() => {
     // This effect runs when optionValues changes
     // We just need to reference it to trigger re-run
     Object.values(optionValues);
-    if (inputText && processFn && !isProcessing) {
+    if (inputText && processFn && !isProcessing && !livePreviewDisabled) {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(handleProcess, 300);
     }
@@ -122,6 +152,9 @@
         </div>
       </div>
       <pre class="code-output" aria-label="Output"><code>{outputText || 'Output appears here…'}</code></pre>
+      {#if livePreviewDisabled && !outputText}
+        <div class="live-preview-hint">Live preview disabled for large input (&gt;1 MB). Click Process to format.</div>
+      {/if}
     </section>
   </div>
 
@@ -207,4 +240,7 @@
   .option .help { font-size: 0.75rem; color: var(--color-muted, #666); }
   .checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: normal; cursor: pointer; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .copy-hint { position: absolute; bottom: 0.5rem; right: 0.5rem; background: var(--color-primary, #0066cc); color: white; padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.875rem; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 10; }
+  .output-pane { position: relative; }
+  .live-preview-hint { font-size: 0.75rem; color: var(--color-muted, #666); margin-top: 0.5rem; font-style: italic; }
 </style>

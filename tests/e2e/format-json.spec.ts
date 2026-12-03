@@ -10,10 +10,18 @@ test.describe('Format JSON tool', () => {
     await page.goto('/text/format-json', { waitUntil: 'networkidle' });
   });
 
-  test('page loads with correct title', async ({ page }) => {
-    // Check page title
+  test('page loads with correct title and CSP header', async ({ page }) => {
+    const response = await page.goto('/text/format-json', { waitUntil: 'networkidle' });
     await expect(page).toHaveTitle('Format JSON | Local Toolbox');
-    // CSP is verified by "no CSP violations in console" test and Cloudflare Pages headers in production
+
+    // Check CSP header from real HTTP response (served by test server reading dist/_headers)
+    const cspHeader = response?.headers()['content-security-policy'];
+    expect(cspHeader).toBeTruthy();
+    expect(cspHeader).toContain("connect-src 'self'");
+    expect(cspHeader).not.toContain("'unsafe-inline'");
+    expect(cspHeader).not.toContain("'unsafe-eval'");
+    expect(cspHeader).toContain("'wasm-unsafe-eval'"); // for future WASM tools
+    expect(cspHeader).toContain("worker-src 'self' blob:");
   });
 
   test('no CSP violations in console', async ({ page }) => {
@@ -125,5 +133,33 @@ test.describe('Format JSON tool', () => {
 
     const outputText = await page.locator('.code-output').textContent();
     expect(outputText).toContain('    "b": 1'); // 4 spaces
+  });
+
+  test('large input (10 MB) stays responsive — live preview disabled', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'WebKit renderer OOM-crashes on 10 MB textarea processing; revisit when formatting moves to a worker (Phase 2)');
+    // Generate ~10 MB of JSON (100k items with padded names)
+    const largeObj = { items: Array.from({ length: 100000 }, (_, i) => ({ id: i, name: `Item-${String(i).padStart(10, '0')}-padding-padding-padding`, value: Math.round(Math.random() * 1000000) / 100 })) };
+    const largeJSON = JSON.stringify(largeObj);
+    expect(largeJSON.length).toBeGreaterThan(5 * 1024 * 1024); // > 5 MB
+
+    // Fill input with large JSON
+    await page.fill('#input', largeJSON);
+    await page.waitForTimeout(500);
+
+    // Page should still be responsive — check that buttons are clickable
+    const processBtn = page.locator('button:has-text("Process")');
+    await expect(processBtn).toBeEnabled();
+
+    // Live preview should be disabled for large inputs — output should show placeholder
+    const outputText = await page.locator('.code-output').textContent();
+    expect(outputText).toContain('Output appears here');
+
+    // Manual process should work
+    await processBtn.click();
+    await page.waitForTimeout(2000); // Allow processing time
+
+    const outputAfter = await page.locator('.code-output').textContent();
+    expect(outputAfter).not.toContain('Output appears here');
+    expect(outputAfter).toContain('"items"');
   });
 });

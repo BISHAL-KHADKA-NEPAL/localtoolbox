@@ -2,6 +2,77 @@
 import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
 import vitePWA from '@vite-pwa/astro';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+
+/**
+ * Extract inline <script> tags from built HTML into external files so the
+ * strict CSP (script-src 'self' — no 'unsafe-inline') can load them.
+ * Astro's island hydration bootstrap is an inline script; without this,
+ * Svelte islands never hydrate under a strict CSP.
+ * Also strips the inline style="display: contents" attribute Astro puts on
+ * <astro-island> (display is instead set in src/styles/global.css).
+ */
+function extractInlineForCSP() {
+  function walk(dir, files = []) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) walk(p, files);
+      else if (entry.name.endsWith('.html')) files.push(p);
+    }
+    return files;
+  }
+  return {
+    name: 'extract-inline-for-csp',
+    hooks: {
+      'astro:build:done': async ({ dir, logger }) => {
+        const outRoot = fileURLToPath(dir);
+        const htmlFiles = walk(outRoot);
+        let scriptCount = 0;
+        let totalStyles = 0;
+        const outDir = join(outRoot, '_inline');
+        mkdirSync(outDir, { recursive: true });
+        for (const file of htmlFiles) {
+          let html = readFileSync(file, 'utf-8');
+          let changed = false;
+          let styleCount = 0;
+          html = html.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, code) => {
+            if (!code.trim()) return m;
+            // Keep structured-data scripts inline (CSP does not apply to them)
+            if (/type\s*=\s*["'](application\/ld\+json|application\/json|importmap)["']/i.test(attrs)) return m;
+            const hash = createHash('sha256').update(code).digest('hex').slice(0, 16);
+            const name = `inline-${hash}.js`;
+            writeFileSync(join(outDir, name), code, 'utf-8');
+            scriptCount++;
+            changed = true;
+            return `<script type="module" src="/_inline/${name}"></script>`;
+          });
+          // Externalize inline <style> tags (strict CSP: style-src 'self', no unsafe-inline)
+          html = html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (m, attrs, css) => {
+            if (!css.trim()) return m;
+            const hash = createHash('sha256').update(css).digest('hex').slice(0, 16);
+            const name = `inline-${hash}.css`;
+            writeFileSync(join(outDir, name), css, 'utf-8');
+            styleCount++;
+            changed = true;
+            return `<link rel="stylesheet" href="/_inline/${name}">`;
+          });
+          // Strip Astro's inline display:contents attribute (now handled by global CSS)
+          const stripped = html.replace(/(<astro-island[^>]*?)\s+style="display:\s*contents"/gi, '$1');
+          if (stripped !== html) {
+            html = stripped;
+            changed = true;
+          }
+          if (changed) writeFileSync(file, html, 'utf-8');
+          totalStyles += styleCount;
+        }
+        logger.info(`extract-inline-for-csp: externalized ${scriptCount} inline script(s), ${totalStyles} inline style tag(s) to /_inline/`);
+      },
+    },
+  };
+}
 
 export default defineConfig({
   site: 'https://local-toolbox.pages.dev',
@@ -9,6 +80,7 @@ export default defineConfig({
   adapter: undefined, // Static build for Cloudflare Pages
   integrations: [
     svelte(),
+    extractInlineForCSP(),
     vitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],

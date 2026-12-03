@@ -1,0 +1,12 @@
+/*
+ * Global styles — loaded as an external stylesheet (required by strict CSP:
+ * style-src 'self', no inline styles).
+ * Astro sets style="display: contents" inline on <astro-island>, which the
+ * strict CSP blocks — the build integration strips that attribute, and this
+ * rule replaces it.
+ */
+astro-island,
+astro-slot,
+astro-static-slot {
+  display: contents;
+}

@@ -8,6 +8,7 @@ import type { GetStaticPaths, AstroProps } from 'astro';
 import { loadRegistry, getToolStaticPaths } from '@/lib/registry';
 import { CSP_META_TAG } from '@/lib/csp';
 import ToolPage from '@/components/ToolPage.astro';
+import '@/styles/global.css';
 
 export interface Props {
   meta: import('@/lib/registry').ToolMeta;
