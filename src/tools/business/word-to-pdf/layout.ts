@@ -118,6 +118,10 @@ function measureRuns(runs: DocxRun[], fonts: FontProvider): { segments: Segment[
   const segments: Segment[] = [];
   const images: Extract<DocxRun, { kind: 'image' }>[] = [];
   for (const run of runs) {
+    if (run.kind === 'image') {
+      images.push(run);
+      continue;
+    }
     if (run.kind !== 'text') continue;
     const face = fonts.face(mapFontFamily(run.fontFamily), styleFor(run));
     // Split into words and whitespace chunks so wrapping can drop the
