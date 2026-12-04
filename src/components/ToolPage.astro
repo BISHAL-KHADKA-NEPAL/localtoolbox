@@ -4,7 +4,9 @@
  * This is the only component that knows about all 4 shells.
  * Each shell is a Svelte island (client:load) for interactivity.
  */
-import type { ToolMeta, ShellType } from '@/lib/registry';
+import type { ToolMeta } from '@/lib/registry';
+import { getCategory } from '@/content/categories';
+import Breadcrumb from '@/components/core/Breadcrumb.astro';
 import TextShell from '@/components/shells/TextShell.svelte';
 import FileShell from '@/components/shells/FileShell.svelte';
 import BatchShell from '@/components/shells/BatchShell.svelte';
@@ -18,17 +20,16 @@ interface Props {
 
 const { meta } = Astro.props;
 const { shell } = meta;
+const categoryInfo = getCategory(meta.category);
 ---
 
-<main class="tool-page" data-pagefind-body>
+<div class="tool-page" data-pagefind-body>
   <header class="tool-header">
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span aria-hidden="true">/</span>
-      <a href={`/categories/${meta.category}`}>{meta.category}</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{meta.title}</span>
-    </nav>
+    <Breadcrumb
+      category={meta.category}
+      categoryTitle={categoryInfo?.title}
+      current={meta.title}
+    />
     <h1>{meta.title}</h1>
     <p class="tool-description">{meta.description}</p>
   </header>
@@ -69,60 +70,78 @@ const { shell } = meta;
       )}
     </nav>
   </footer>
-</main>
+</div>
 
 <style>
   .tool-page {
-    max-width: 1200px;
+    max-width: var(--container);
     margin: 0 auto;
-    padding: 1.5rem 1rem;
+    padding: var(--space-8) var(--space-6);
   }
+
+  @media (max-width: 640px) {
+    .tool-page {
+      padding: var(--space-5) var(--space-4);
+    }
+
+    .tool-header {
+      margin-bottom: var(--space-5);
+    }
+
+    h1 {
+      font-size: var(--text-2xl);
+      margin-bottom: var(--space-2);
+    }
+
+    .tool-description {
+      font-size: var(--text-base);
+      line-height: 1.5;
+    }
+  }
+
   .tool-header {
-    margin-bottom: 2rem;
+    margin-bottom: var(--space-8);
   }
-  .breadcrumb {
-    font-size: 0.875rem;
-    color: var(--color-muted, #666);
-    margin-bottom: 0.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    align-items: center;
-  }
-  .breadcrumb a {
-    color: var(--color-link, #0066cc);
-    text-decoration: none;
-  }
-  .breadcrumb a:hover { text-decoration: underline; }
-  .breadcrumb span[aria-hidden] { user-select: none; }
+
   h1 {
-    font-size: clamp(1.5rem, 4vw, 2.5rem);
-    margin: 0 0 0.5rem;
-    line-height: 1.2;
+    font-size: var(--text-display-sm);
+    margin: 0 0 var(--space-3);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
   }
+
   .tool-description {
-    font-size: 1.125rem;
-    color: var(--color-muted, #666);
+    font-size: var(--text-lg);
+    color: var(--ink-muted);
     max-width: 60ch;
+    margin: 0;
   }
-  .tool-shell { margin-bottom: 2rem; }
+
+  .tool-shell {
+    margin-bottom: var(--space-8);
+  }
+
   .tool-footer {
-    border-top: 1px solid var(--color-border, #e0e0e0);
-    padding-top: 1.5rem;
-    font-size: 0.875rem;
-    color: var(--color-muted, #666);
+    border-top: var(--border-width) solid var(--line);
+    padding-top: var(--space-6);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: var(--space-4);
     align-items: center;
     justify-content: space-between;
   }
+
   .tool-footer nav ul {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .tool-footer a { color: var(--color-link, #0066cc); }
+
+  .tool-footer a {
+    color: var(--accent-ink);
+  }
 </style>

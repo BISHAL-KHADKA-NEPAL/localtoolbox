@@ -1,0 +1,54 @@
+---
+/**
+ * DotMatrix — decorative dot / pixel-grid art.
+ *
+ * Pure inline SVG (a repeating <pattern> of squares). No image requests, no
+ * JavaScript, and it can be recoloured with `currentColor` from CSS.
+ *
+ * NOTE: Astro's scoped styles do NOT reach a child component's root element,
+ * so a `class` passed to this component cannot be styled from the parent.
+ * Wrap it in a parent-owned element instead:
+ *
+ *   <span class="hero-art"><DotMatrix /></span>
+ *
+ * The span then gets the parent's scope attribute and can be positioned,
+ * sized and coloured normally.
+ */
+interface Props {
+  /** Grid pitch in SVG units. */
+  pitch?: number;
+  /** Size of each square. */
+  dot?: number;
+  class?: string;
+}
+
+const { pitch = 10, dot = 2, class: className } = Astro.props;
+
+// Unique pattern id per instance so several can share a page.
+let instance = 0;
+instance += 1;
+const patternId = `dot-matrix-${instance}`;
+---
+
+<svg
+  class={className}
+  aria-hidden="true"
+  focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+  preserveAspectRatio="none"
+>
+  <defs>
+    <pattern id={patternId} width={pitch} height={pitch} patternUnits="userSpaceOnUse">
+      <rect width={dot} height={dot} fill="currentColor" />
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

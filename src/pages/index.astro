@@ -4,14 +4,19 @@
  */
 import { loadRegistry } from '@/lib/registry';
 import { categories } from '@/content/categories';
-import { CSP_META_TAG } from '@/lib/csp';
-import Layout from '@/layouts/HomeLayout.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SearchBox from '@/components/core/SearchBox.astro';
 
 const registry = await loadRegistry();
 const stats = registry.categoryStats;
 ---
 
-<Layout title="Local Toolbox — 546 Privacy-First Browser Tools" description="Process images, PDFs, code, data, and more — entirely in your browser. No uploads. No server. Complete privacy.">
+<BaseLayout
+  title="Local Toolbox — Privacy-First Browser Tools"
+  description="Process images, PDFs, code, data, and more — entirely in your browser. No uploads. No server. Complete privacy."
+  showSearch={false}
+  titleSuffix={false}
+>
   <header class="hero">
     <h1>Local Toolbox</h1>
     <p class="tagline">546 browser-based tools that process files locally with complete privacy.</p>
@@ -30,16 +35,7 @@ const stats = registry.categoryStats;
   <section id="search" class="search-section" aria-labelledby="search-heading">
     <div class="container">
       <h2 id="search-heading" class="visually-hidden">Search tools</h2>
-      <div class="search-box" role="search">
-        <label for="search-input" class="visually-hidden">Search tools</label>
-        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8" />
-          <path d="M21 21l-4.35-4.35" />
-        </svg>
-        <input type="search" id="search-input" placeholder="Search tools… (e.g., compress, merge, format, hash)" autocomplete="off" aria-label="Search tools" />
-        <kbd class="search-hint">/</kbd>
-      </div>
-      <div id="search-results" class="search-results" hidden></div>
+      <SearchBox variant="hero" />
     </div>
   </section>
 
@@ -121,83 +117,7 @@ const stats = registry.categoryStats;
       </div>
     </div>
   </section>
-</Layout>
-
-<script>
-  // Pagefind search — index is built at build time (postbuild), zero server.
-  // Only tool pages carry data-pagefind-body, so results are tools only.
-  const input = document.getElementById('search-input') as HTMLInputElement | null;
-  const resultsEl = document.getElementById('search-results') as HTMLDivElement | null;
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !e.target.matches('input, textarea')) {
-      e.preventDefault();
-      input?.focus();
-    }
-  });
-
-  type Pagefind = {
-    search(q: string): Promise<{
-      results: Array<{ data(): Promise<{ url: string; meta?: { title?: string }; excerpt?: string }> }>;
-    }>;
-  };
-  let pagefind: Pagefind | null = null;
-  let loadFailed = false;
-
-  async function ensurePagefind(): Promise<Pagefind | null> {
-    if (pagefind || loadFailed) return pagefind;
-    try {
-      // Variable + @vite-ignore: the index only exists in dist/ after the
-      // postbuild step — Vite must not try to resolve it at build time.
-      const pagefindUrl = '/pagefind/pagefind.js';
-      pagefind = (await import(/* @vite-ignore */ pagefindUrl)) as Pagefind;
-    } catch {
-      loadFailed = true; // dev server: index only exists after `npm run build`
-    }
-    return pagefind;
-  }
-
-  function renderResults(entries: Array<{ url: string; title: string; excerpt: string }>): void {
-    if (!resultsEl) return;
-    resultsEl.textContent = '';
-    for (const entry of entries) {
-      const link = document.createElement('a');
-      link.href = entry.url;
-      link.className = 'search-hit';
-      const title = document.createElement('strong');
-      title.textContent = entry.title;
-      const excerpt = document.createElement('span');
-      excerpt.textContent = entry.excerpt;
-      link.append(title, excerpt);
-      resultsEl.append(link);
-    }
-    resultsEl.hidden = entries.length === 0;
-  }
-
-  let debounce: ReturnType<typeof setTimeout>;
-  input?.addEventListener('input', () => {
-    clearTimeout(debounce);
-    const q = input.value.trim();
-    if (q === '') {
-      resultsEl!.hidden = true;
-      resultsEl!.textContent = '';
-      return;
-    }
-    debounce = setTimeout(async () => {
-      const pf = await ensurePagefind();
-      if (!pf) return;
-      const search = await pf.search(q);
-      const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
-      renderResults(
-        data.map((d) => ({
-          url: d.url,
-          title: d.meta?.title ?? d.url,
-          excerpt: (d.excerpt ?? '').replace(/<[^>]+>/g, ''),
-        })),
-      );
-    }, 150);
-  });
-</script>
+</BaseLayout>
 
 <style>
   .hero { text-align: center; padding: 4rem 1.5rem; background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-hover) 100%); border-bottom: 1px solid var(--color-border); }
@@ -214,17 +134,7 @@ const stats = registry.categoryStats;
   .btn.outline:hover { background: var(--color-primary); color: white; }
   .trust-badges { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; font-size: 0.875rem; color: var(--color-muted); }
   .search-section { padding: 2rem 0; }
-  .search-box { position: relative; max-width: 600px; margin: 0 auto; }
-  .search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
-  .search-box input { width: 100%; padding: 1rem 1rem 1rem 3rem; font-size: 1.125rem; border: 2px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); }
-  .search-box input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0,102,204,0.15); }
-  .search-hint { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--color-muted); background: var(--color-bg-hover); padding: 0.125rem 0.375rem; border-radius: 3px; }
-  .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 0.5rem; box-shadow: 0 8px 24px rgba(0,0,0,0.1); z-index: 10; max-height: 400px; overflow: auto; }
-  .search-results .search-hit { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.75rem 1rem; text-decoration: none; color: var(--color-text); border-bottom: 1px solid var(--color-border); }
-  .search-results .search-hit:last-child { border-bottom: none; }
-  .search-results .search-hit:hover { background: var(--color-bg-hover); }
-  .search-results .search-hit strong { font-size: 0.9rem; color: var(--color-primary); }
-  .search-results .search-hit span { font-size: 0.8rem; color: var(--color-muted); }
+  .search-section :global(.search-box) { max-width: 600px; margin: 0 auto; }
   .categories-section, .featured-section, .features-section { padding: 4rem 0; }
   .section-header { text-align: center; margin-bottom: 3rem; }
   .section-header h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 0.5rem; }

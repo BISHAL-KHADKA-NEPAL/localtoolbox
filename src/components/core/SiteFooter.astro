@@ -1,0 +1,190 @@
+---
+/**
+ * SiteFooter — very large wordmark, link columns and the privacy promise.
+ */
+import Icon from '@/components/core/Icon.astro';
+import { SITE } from '@/config/site';
+import { categories } from '@/content/categories';
+import type { ToolMeta } from '@/lib/registry';
+
+interface Props {
+  /** A short list of live tools to link to. */
+  tools?: readonly ToolMeta[];
+}
+
+const { tools = [] } = Astro.props;
+
+// "Local Toolbox" -> "Local" + "Toolbox" (the second half is the blue part)
+const words = SITE.name.split(' ');
+const firstWord = words[0] ?? SITE.name;
+const restWords = words.slice(1).join(' ');
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="footer-wordmark" aria-label={SITE.name}>
+      <span>{firstWord}</span>{restWords && <span class="footer-wordmark-accent"> {restWords}</span>}
+    </p>
+
+    <div class="footer-columns">
+      <section class="footer-column">
+        <h2 class="eyebrow">Tools</h2>
+        <ul>
+          {
+            tools.map((tool) => (
+              <li>
+                <a href={`/${tool.category}/${tool.slug}`}>{tool.title}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="footer-column">
+        <h2 class="eyebrow">Categories</h2>
+        <ul>
+          {
+            categories.slice(0, 6).map((cat) => (
+              <li>
+                <a href={`/categories/${cat.slug}`}>{cat.title}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="footer-column">
+        <h2 class="eyebrow">Learn</h2>
+        <ul>
+          <li><a href="/#how-it-works">How it works</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+          <li><a href="/categories/images">Images</a></li>
+          <li><a href="/categories/pdfs">PDFs</a></li>
+        </ul>
+      </section>
+
+      <section class="footer-column">
+        <h2 class="eyebrow">Source</h2>
+        <ul>
+          <li>
+            <a href={SITE.github} rel="noopener noreferrer" target="_blank">
+              GitHub <span class="footer-link-icon"><Icon name="arrow-right" size={13} /></span>
+            </a>
+          </li>
+          <li><a href="/categories/security">Security tools</a></li>
+          <li><a href="/categories/converters">Converters</a></li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-promise">
+        <span class="footer-promise-icon"><Icon name="lock" size={16} /></span>
+        {SITE.privacyPromise}.
+      </p>
+      <p class="footer-note">
+        {SITE.name} — open source, MIT licensed, self-hostable. No accounts, no quotas, no
+        tracking.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: auto;
+    padding-block: var(--space-16) var(--space-8);
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+    border-top: var(--border-width) solid var(--dark-line);
+  }
+
+  .footer-wordmark {
+    font-size: clamp(3rem, 13vw, 11rem);
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+    font-weight: 700;
+    color: var(--dark-ink);
+    margin-bottom: var(--space-12);
+    overflow-wrap: anywhere;
+  }
+
+  .footer-wordmark-accent {
+    color: var(--accent-on-dark);
+  }
+
+  .footer-columns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-8) var(--space-6);
+    padding-top: var(--space-8);
+    border-top: var(--border-width) solid var(--dark-line);
+  }
+
+  @media (min-width: 860px) {
+    .footer-columns {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .footer-column .eyebrow {
+    color: var(--dark-ink-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .footer-column ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .footer-column a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--dark-ink);
+    text-decoration: none;
+    font-size: var(--text-sm);
+  }
+
+  .footer-column a:hover {
+    color: var(--accent-on-dark);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .footer-link-icon {
+    display: inline-grid;
+    place-items: center;
+    opacity: 0.7;
+  }
+
+  .footer-bottom {
+    margin-top: var(--space-12);
+    padding-top: var(--space-6);
+    border-top: var(--border-width) solid var(--dark-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .footer-promise {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--dark-ink);
+  }
+
+  .footer-promise-icon {
+    display: inline-grid;
+    place-items: center;
+    color: var(--accent-on-dark);
+  }
+
+  .footer-note {
+    font-size: var(--text-xs);
+    color: var(--dark-ink-muted);
+    max-width: 60ch;
+  }
+</style>

@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
 import vitePWA from '@vite-pwa/astro';
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
@@ -75,6 +75,77 @@ function extractInlineForCSP() {
   };
 }
 
+/**
+ * Keep noindex pages out of the sitemap.
+ *
+ * A page opts out by declaring <meta name="robots" content="noindex, ...">
+ * (category pages with no live tools yet). This runs after @astrojs/sitemap
+ * — it must be registered later in the integrations array so its
+ * `astro:build:done` hook fires after the sitemap has been written.
+ */
+function sitemapFilter() {
+  function walk(dir, files = []) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) walk(p, files);
+      else if (entry.name.endsWith('.html')) files.push(p);
+    }
+    return files;
+  }
+
+  return {
+    name: 'sitemap-filter',
+    hooks: {
+      'astro:build:done': async ({ dir, logger }) => {
+        const outRoot = fileURLToPath(dir);
+        const sitemapPath = join(outRoot, 'sitemap-0.xml');
+        if (!existsSync(sitemapPath)) {
+          logger.warn('sitemap-filter: sitemap-0.xml not found — nothing to filter');
+          return;
+        }
+
+        // Collect the URL path of every page that declares noindex.
+        const noindexPaths = new Set();
+        for (const file of walk(outRoot)) {
+          const html = readFileSync(file, 'utf-8');
+          if (!/<meta\s+name="robots"[^>]*content="[^"]*noindex/i.test(html)) continue;
+          let urlPath = relative(outRoot, file).split(sep).join('/');
+          urlPath = urlPath.replace(/index\.html$/, '').replace(/\.html$/, '');
+          urlPath = urlPath.replace(/\/$/, '');
+          noindexPaths.add(`/${urlPath}`);
+        }
+
+        if (noindexPaths.size === 0) return;
+
+        let xml = readFileSync(sitemapPath, 'utf-8');
+        let removed = 0;
+        // Match each <url> block on its own — a lazy cross-block match would
+        // swallow every entry between the first <url> and the target one.
+        xml = xml.replace(/<url>[\s\S]*?<\/url>/g, (block) => {
+          const loc = block.match(/<loc>([^<]*)<\/loc>/);
+          if (!loc) return block;
+          let pathname;
+          try {
+            pathname = new URL(loc[1]).pathname.replace(/\/$/, '');
+          } catch {
+            return block;
+          }
+          if (noindexPaths.has(pathname)) {
+            removed++;
+            return '';
+          }
+          return block;
+        });
+        writeFileSync(sitemapPath, xml, 'utf-8');
+        logger.info(
+          `sitemap-filter: removed ${removed} noindex page(s) from sitemap-0.xml ` +
+            `(${noindexPaths.size} page(s) marked noindex)`
+        );
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site: 'https://local-toolbox.pages.dev',
   output: 'static',
@@ -83,6 +154,7 @@ export default defineConfig({
     svelte(),
     extractInlineForCSP(),
     sitemap(), // only includes generated (live) pages — drafts never build
+    sitemapFilter(), // must come after sitemap() so the file exists
     vitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],

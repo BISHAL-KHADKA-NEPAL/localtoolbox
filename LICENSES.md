@@ -1,6 +1,6 @@
 # License Audit
 
-Generated: 2026-12-04T11:43:53.629Z
+Generated: 2026-12-04T13:21:25.619Z
 
 Total packages: 26
 Flagged (AGPL/GPL): 0

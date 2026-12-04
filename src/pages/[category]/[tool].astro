@@ -4,53 +4,23 @@
  * getStaticPaths reads the registry (built from import.meta.glob) and creates
  * paths only for tools with status: 'live'.
  */
-import type { GetStaticPaths, AstroProps } from 'astro';
+import type { GetStaticPaths } from 'astro';
 import { loadRegistry, getToolStaticPaths } from '@/lib/registry';
-import { CSP_META_TAG } from '@/lib/csp';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 import ToolPage from '@/components/ToolPage.astro';
-import '@/styles/global.css';
 
-export interface Props {
-  meta: import('@/lib/registry').ToolMeta;
-}
-
-export const getStaticPaths: GetStaticPaths<Props> = async () => {
+export const getStaticPaths = (async () => {
   const registry = await loadRegistry();
   return getToolStaticPaths(registry);
-};
+}) satisfies GetStaticPaths;
 
 const { meta } = Astro.props;
-const category = meta.category;
-const tool = meta.slug;
-
-// The CSP <meta> must be injected as raw HTML — `{CSP_META_TAG}` would be
-// escaped and parsed as visible text inside <body>. It is only emitted in
-// production builds: Astro's dev server injects inline scripts/styles for
-// HMR, which a `script-src 'self'` policy would block.
-const cspMeta = import.meta.env.PROD ? CSP_META_TAG : '';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{meta.title} | Local Toolbox</title>
-    <meta name="description" content={meta.description} />
-    <meta name="keywords" content={meta.keywords.join(', ')} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />
-    {cspMeta && <Fragment set:html={cspMeta} />}
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={meta.title} />
-    <meta property="og:description" content={meta.description} />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content={meta.title} />
-    <meta name="twitter:description" content={meta.description} />
-  </head>
-  <body>
-    <ToolPage meta={meta} />
-  </body>
-</html>
+<BaseLayout
+  title={meta.title}
+  description={meta.description}
+  keywords={meta.keywords}
+>
+  <ToolPage meta={meta} />
+</BaseLayout>

@@ -1,50 +1,217 @@
 ---
 /**
  * Category landing page — shows all live tools in a category.
+ *
+ * A category with no live tools yet is marked `noindex` and is kept out of
+ * the sitemap (the sitemap builder skips every page that declares noindex).
  */
-import type { GetStaticPaths, AstroProps } from 'astro';
+import type { GetStaticPaths } from 'astro';
 import { loadRegistry, getLiveToolsForCategory } from '@/lib/registry';
 import { categories, getCategory, type CategorySlug } from '@/content/categories';
-import { CSP_META_TAG } from '@/lib/csp';
-import Layout from '@/layouts/CategoryLayout.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 
-export interface Props {
-  category: CategorySlug;
-}
-
-export const getStaticPaths: GetStaticPaths<Props> = async () => {
+export const getStaticPaths = (async () => {
   return categories.map((cat) => ({
     params: { category: cat.slug },
     props: { category: cat.slug },
   }));
-};
+}) satisfies GetStaticPaths;
 
-const { category } = Astro.props;
+const { category } = Astro.props as { category: CategorySlug };
 const registry = await loadRegistry();
 const catInfo = getCategory(category);
 const tools = getLiveToolsForCategory(registry, category);
+const isEmpty = tools.length === 0;
 ---
 
-<Layout title={catInfo?.title || category} description={catInfo?.description} category={category} tools={tools}>
-  <header class="category-header">
-    <h1>{catInfo?.title || category}</h1>
-    <p>{catInfo?.description}</p>
-  </header>
+<BaseLayout
+  title={catInfo?.title || category}
+  description={catInfo?.description ?? ''}
+  noindex={isEmpty}
+>
+  <div class="category-page">
+    <header class="category-header">
+      <p class="eyebrow">Category</p>
+      <h1>{catInfo?.title || category}</h1>
+      <p class="category-description">{catInfo?.description}</p>
+      {isEmpty && <p class="category-coming-soon">Coming soon</p>}
+    </header>
 
-  <div class="tools-grid">
-    {tools.map((tool) => (
-      <article class="tool-card">
-        <h2><a href={`/${category}/${tool.slug}`}>{tool.title}</a></h2>
-        <p>{tool.description}</p>
-        <div class="tool-meta">
-          <span class="shell-badge shell-{tool.shell}">{tool.shell}</span>
-          <span class="keywords">{tool.keywords.slice(0, 3).join(', ')}</span>
+    {
+      isEmpty ? (
+        <div class="coming-soon-panel">
+          <p class="eyebrow">Nothing published yet</p>
+          <p>
+            The tools in this category are still being built. Everything that is live right now
+            lives under the categories above — or search for it.
+          </p>
         </div>
-      </article>
-    ))}
+      ) : (
+        <div class="tools-grid">
+          {tools.map((tool) => (
+            <article class="tool-card">
+              <h2>
+                <a href={`/${category}/${tool.slug}`}>{tool.title}</a>
+              </h2>
+              <p>{tool.description}</p>
+              <div class="tool-meta">
+                <span class={`shell-badge shell-${tool.shell}`}>{tool.shell}</span>
+                <span class="keywords">{tool.keywords.slice(0, 3).join(', ')}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )
+    }
   </div>
+</BaseLayout>
 
-  {tools.length === 0 && (
-    <p class="empty">No tools published in this category yet.</p>
-  )}
-</Layout>
+<style>
+  .category-page {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-6);
+  }
+
+  @media (max-width: 640px) {
+    .category-page {
+      padding: var(--space-6) var(--space-4);
+    }
+  }
+
+  .category-header {
+    margin-bottom: var(--space-8);
+  }
+
+  .category-header .eyebrow {
+    margin-bottom: var(--space-3);
+  }
+
+  .category-header h1 {
+    font-size: var(--text-display-sm);
+    margin: 0 0 var(--space-3);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .category-description {
+    font-size: var(--text-lg);
+    color: var(--ink-muted);
+    max-width: 60ch;
+    margin: 0;
+  }
+
+  .category-coming-soon {
+    display: inline-block;
+    margin-top: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--accent-ink);
+    border: var(--border-width) solid var(--accent);
+    border-radius: var(--radius-pill);
+  }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 600px) {
+    .tools-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 960px) {
+    .tools-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .tool-card {
+    display: flex;
+    flex-direction: column;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    background: var(--surface);
+    transition: border-color var(--duration-fast) var(--ease);
+  }
+
+  .tool-card:hover {
+    border-color: var(--accent);
+  }
+
+  .tool-card h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .tool-card a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .tool-card a:hover {
+    color: var(--accent-ink);
+  }
+
+  .tool-card p {
+    margin: 0 0 var(--space-4);
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    flex: 1;
+  }
+
+  .tool-meta {
+    display: flex;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    align-items: center;
+  }
+
+  .shell-badge {
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .shell-badge.shell-text {
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+  }
+
+  .keywords {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+  }
+
+  .coming-soon-panel {
+    border: var(--border-width) dashed var(--line-strong);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    background: var(--surface);
+    max-width: 60ch;
+  }
+
+  .coming-soon-panel .eyebrow {
+    margin-bottom: var(--space-3);
+  }
+
+  .coming-soon-panel p {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+</style>

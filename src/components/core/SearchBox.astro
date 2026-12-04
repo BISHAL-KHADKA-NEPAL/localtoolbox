@@ -1,0 +1,246 @@
+---
+/**
+ * SearchBox — Pagefind client search.
+ *
+ * The index is built at build time (`postbuild: pagefind --site dist`) and
+ * loaded from our own origin, so search works with zero server calls and
+ * zero external requests.
+ *
+ * Exactly one SearchBox may exist per page — the id `search-input` and
+ * `search-results` are unique page-wide.
+ */
+import Icon from '@/components/core/Icon.astro';
+
+interface Props {
+  /** 'hero' = large centred field, 'compact' = header field. */
+  variant?: 'hero' | 'compact';
+  placeholder?: string;
+}
+
+const {
+  variant = 'compact',
+  placeholder = 'Search tools… (compress, merge, format, hash)',
+} = Astro.props;
+---
+
+<div class={`search-box search-box--${variant}`} role="search">
+  <label for="search-input" class="visually-hidden">Search tools</label>
+  <span class="search-icon" aria-hidden="true">
+    <Icon name="search" size={variant === 'hero' ? 20 : 18} />
+  </span>
+  <input
+    type="search"
+    id="search-input"
+    placeholder={placeholder}
+    autocomplete="off"
+    aria-label="Search tools"
+    aria-controls="search-results"
+    aria-expanded="false"
+  />
+  {variant === 'hero' && <kbd class="search-hint" aria-hidden="true">/</kbd>}
+  <div id="search-results" class="search-results" hidden></div>
+</div>
+
+<script>
+  // Pagefind search — the index is built at build time (postbuild), zero server.
+  // Only tool pages carry data-pagefind-body, so results are tools only.
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results') as HTMLDivElement | null;
+
+  document.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement | null;
+    const isTyping = target
+      ? target.matches('input, textarea, select, [contenteditable]')
+      : false;
+    if (e.key === '/' && !isTyping) {
+      e.preventDefault();
+      input?.focus();
+    }
+  });
+
+  type Pagefind = {
+    search(q: string): Promise<{
+      results: Array<{ data(): Promise<{ url: string; meta?: { title?: string }; excerpt?: string }> }>;
+    }>;
+  };
+  let pagefind: Pagefind | null = null;
+  let loadFailed = false;
+
+  async function ensurePagefind(): Promise<Pagefind | null> {
+    if (pagefind || loadFailed) return pagefind;
+    try {
+      // Variable + @vite-ignore: the index only exists in dist/ after the
+      // postbuild step — Vite must not try to resolve it at build time.
+      const pagefindUrl = '/pagefind/pagefind.js';
+      pagefind = (await import(/* @vite-ignore */ pagefindUrl)) as Pagefind;
+    } catch {
+      loadFailed = true; // dev server: index only exists after `npm run build`
+    }
+    return pagefind;
+  }
+
+  function renderResults(entries: Array<{ url: string; title: string; excerpt: string }>): void {
+    if (!resultsEl) return;
+    resultsEl.textContent = '';
+    for (const entry of entries) {
+      const link = document.createElement('a');
+      link.href = entry.url;
+      link.className = 'search-hit';
+      const title = document.createElement('strong');
+      title.textContent = entry.title;
+      const excerpt = document.createElement('span');
+      excerpt.textContent = entry.excerpt;
+      link.append(title, excerpt);
+      resultsEl.append(link);
+    }
+    resultsEl.hidden = entries.length === 0;
+    input?.setAttribute('aria-expanded', entries.length === 0 ? 'false' : 'true');
+  }
+
+  let debounce: ReturnType<typeof setTimeout>;
+  input?.addEventListener('input', () => {
+    clearTimeout(debounce);
+    const q = input.value.trim();
+    if (q === '') {
+      if (resultsEl) {
+        resultsEl.hidden = true;
+        resultsEl.textContent = '';
+      }
+      input.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    debounce = setTimeout(async () => {
+      const pf = await ensurePagefind();
+      if (!pf) return;
+      const search = await pf.search(q);
+      const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+      renderResults(
+        data.map((d) => ({
+          url: d.url,
+          title: d.meta?.title ?? d.url,
+          excerpt: (d.excerpt ?? '').replace(/<[^>]+>/g, ''),
+        })),
+      );
+    }, 150);
+  });
+</script>
+
+<style>
+  .search-box {
+    position: relative;
+    width: 100%;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    padding-left: calc(var(--space-4) + 26px);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    color: var(--ink);
+    background: var(--surface);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color var(--duration-fast) var(--ease);
+  }
+
+  .search-box input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .search-box input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+  }
+
+  .search-box--hero input {
+    padding: var(--space-4) var(--space-5);
+    padding-left: calc(var(--space-5) + 26px);
+    font-size: var(--text-md);
+    border-radius: var(--radius);
+  }
+
+  .search-box--compact input {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .search-box--compact .search-icon {
+    left: var(--space-3);
+  }
+  .search-box--compact input {
+    padding-left: calc(var(--space-3) + 24px);
+  }
+
+  .search-hint {
+    position: absolute;
+    right: var(--space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--ink-muted);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 2px 6px;
+    pointer-events: none;
+  }
+
+  .search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: var(--space-2);
+    background: var(--surface);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    z-index: 60;
+    max-height: 400px;
+    overflow: auto;
+  }
+
+  .search-results .search-hit {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-3) var(--space-4);
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .search-results .search-hit:last-child {
+    border-bottom: none;
+  }
+
+  .search-results .search-hit:hover,
+  .search-results .search-hit:focus-visible {
+    background: var(--surface-2);
+  }
+
+  .search-results .search-hit strong {
+    font-size: var(--text-sm);
+    color: var(--accent-ink);
+  }
+
+  .search-results .search-hit span {
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+</style>

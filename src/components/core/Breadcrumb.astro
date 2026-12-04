@@ -1,0 +1,52 @@
+---
+/**
+ * Breadcrumb — the small monospace trail above a page title.
+ */
+interface Props {
+  /** Category slug, used for the middle link. */
+  category: string;
+  /** Human-readable category title. Falls back to the slug. */
+  categoryTitle?: string;
+  /** Title of the current page. */
+  current: string;
+}
+
+const { category, categoryTitle, current } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/">Home</a>
+  <span aria-hidden="true">/</span>
+  <a href={`/categories/${category}`}>{categoryTitle ?? category}</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{current}</span>
+</nav>
+
+<style>
+  .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--ink-muted);
+    margin-bottom: var(--space-3);
+  }
+
+  .breadcrumb a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover {
+    color: var(--accent-ink);
+  }
+
+  .breadcrumb span[aria-hidden] {
+    user-select: none;
+    opacity: 0.5;
+  }
+</style>

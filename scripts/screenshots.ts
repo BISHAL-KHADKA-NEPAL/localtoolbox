@@ -29,6 +29,7 @@ const SCHEMES = ['light', 'dark'] as const;
 const PAGES = [
   { name: 'home', path: '/' },
   { name: 'category-text', path: '/categories/text' },
+  { name: 'category-design-empty', path: '/categories/design' },
   { name: 'tool-format-json', path: '/text/format-json' },
   { name: 'tool-compress', path: '/images/compress' },
   { name: 'tool-reorder-pages', path: '/pdfs/reorder-pages' },

@@ -1,0 +1,85 @@
+---
+/**
+ * BaseLayout — the single layout for every page (home, category, tool).
+ *
+ * Owns the document head, the site chrome and the design tokens. Pages
+ * render their content into the default slot.
+ */
+import { CSP_META_TAG } from '@/lib/csp';
+import { SITE } from '@/config/site';
+import { loadRegistry } from '@/lib/registry';
+import SiteHeader from '@/components/core/SiteHeader.astro';
+import SiteFooter from '@/components/core/SiteFooter.astro';
+import '@/styles/global.css';
+
+import spaceGroteskUrl from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import jetbrainsMonoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+
+interface Props {
+  /** Page title. The site name is appended unless `titleSuffix` is false. */
+  title: string;
+  description: string;
+  keywords?: readonly string[];
+  /** The homepage shows its own large search field in the hero. */
+  showSearch?: boolean;
+  /** Keep the page out of search engines (and out of the sitemap). */
+  noindex?: boolean;
+  titleSuffix?: boolean;
+}
+
+const {
+  title,
+  description,
+  keywords = [],
+  showSearch = true,
+  noindex = false,
+  titleSuffix = true,
+} = Astro.props;
+
+const cspMeta = import.meta.env.PROD ? CSP_META_TAG : '';
+const registry = await loadRegistry();
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const pageTitle = titleSuffix ? `${title} | ${SITE.name}` : title;
+const footerTools = registry.liveTools.slice(0, 5);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
+    <link rel="canonical" href={canonical} />
+    {cspMeta && <Fragment set:html={cspMeta} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f5f1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b10" />
+
+    <link rel="preload" as="font" type="font/woff2" href={spaceGroteskUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoUrl} crossorigin />
+
+    <!-- External theme script: applies the saved theme before first paint. -->
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <SiteHeader showSearch={showSearch} />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter tools={footerTools} />
+  </body>
+</html>
