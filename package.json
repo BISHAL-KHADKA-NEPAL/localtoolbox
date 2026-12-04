@@ -18,7 +18,8 @@
     "copy:pdfjs": "tsx scripts/copy-pdfjs.ts",
     "prebuild": "npm run generate:headers && npm run copy:pdfjs",
     "postbuild": "pagefind --site dist",
-    "fonts:word": "tsx scripts/subset-word-fonts.ts"
+    "fonts:word": "tsx scripts/subset-word-fonts.ts",
+    "fixtures": "tsx scripts/generate-fixtures.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

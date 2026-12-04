@@ -127,9 +127,9 @@ export interface RenderInput {
 
 export async function renderPdf(input: RenderInput): Promise<Uint8Array> {
   const { doc, pages, fonts } = input;
+  // Note: pdf-lib 1.17 does not persist setProducer/setCreator on documents
+  // it created, so the PDF keeps pdf-lib's default Info dictionary. Fine.
   const out = input.pdfDoc;
-  out.setProducer('Local Toolbox — Word to PDF');
-  out.setCreator('Local Toolbox (runs in your browser, nothing uploaded)');
 
   const pageCache: PDFPage[] = [];
   for (let i = 0; i < pages.length; i++) {

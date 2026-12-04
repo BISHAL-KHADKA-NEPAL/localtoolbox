@@ -85,6 +85,7 @@ test.describe('Privacy: No external network requests', () => {
       { category: 'security', tool: 'password', shell: 'generator' },
       { category: 'security', tool: 'uuid', shell: 'generator' },
       { category: 'media', tool: 'extract-audio', shell: 'file' },
+      { category: 'business', tool: 'word-to-pdf', shell: 'file' },
     ];
 
     for (const { category, tool, shell } of tools) {

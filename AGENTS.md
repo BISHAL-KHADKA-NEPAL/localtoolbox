@@ -10,7 +10,7 @@
 
 ## 0. Status / To-Do (updated after the UI/design pass — Dec 2026)
 
-**Current state: 16 live tools across 6 shells** (text 6 · pdfs 6 · images 1 · media 1 · security 2). Phase 1 target: 25–30.
+**Current state: 17 live tools across 6 shells** (text 6 · pdfs 6 · business 1 · images 1 · media 1 · security 2). Phase 1 target: 25–30.
 
 **Done**
 - [x] Contracts: ToolMeta as **discriminated union** (`shell` literal → config type), single definition in `src/lib/registry.ts` (shells/types.ts re-exports only)
@@ -27,6 +27,7 @@
 - [x] **Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
 - [x] **Extract Audio from Video (WAV)** — AudioContext.decodeAudioData + pure-JS 16-bit PCM WAV encoder, **main thread** (decodeAudioData is a DOM API). Caps: 200 MB file, 30 min duration, 750 MB decoded-PCM guard. MediaRecorder WebM has no duration header (PCM cap guards memory). E2E matrix 2026-12: Chromium/Chrome × MP4/WebM ✓, no-audio error ✓; WebKit fixtures not recordable (skipped).
 - [x] **Password Generator** (GeneratorShell, Web Crypto)
+- [x] **Word to PDF** (business/word-to-pdf, FileShell + worker) — pure-JS pipeline (no WASM needed): fflate unzip → OOXML parse (styles/numbering/tables/images, `docx-parse.ts`) → layout engine with line-wrap/lists/tables/page-breaks (`layout.ts`) → pdf-lib render with **metric-compatible fonts** Carlito/Arimo/Tinos/Cousine (SIL OFL 1.1, subset 6.9 MB → 1.0 MB via `npm run fonts:word`). Legacy .doc rejected with a Save-As hint; PDF→Word deliberately deferred (fidelity/effort tradeoff, user decision Dec 2026). E2E 9/9 incl. mobile; privacy test green.
 - [x] Safari copy fallback (select text + Ctrl/Cmd+C hint)
 - [x] **Pagefind search + live-only sitemap**
 - [x] **Site UI**: design tokens (`tokens.css`, light + dark), self-hosted OFL fonts, theme controller with pre-paint restore + OS fallback + no-throw (`public/theme.js`, storage key `lt-theme`), header/footer/search/category nav, homepage (hero, facts strip, how-it-works, FAQ — every count registry-driven)
@@ -42,6 +43,7 @@
 - [ ] Lighthouse ≥90 audit pass; bundle-size budget check in CI
 - [ ] Sponsor banner slot (static, self-hosted); CONTRIBUTING + tool authoring guide
 - [ ] **Phase 2: verify the @ffmpeg/core licence in a scratch branch before shipping it** (official core builds may include GPL codecs via --enable-gpl/libx264; only ship a verified non-GPL build — e.g. custom --disable-gpl audio-only build)
+- [ ] **PDF → Word** (deferred by user decision Dec 2026 — best-effort reconstruction via pdf.js text extraction + `docx` npm writer; complex layouts approximate, scanned PDFs need OCR first)
 - [ ] Next tool candidates (max shell reuse): Regex Tester, Lorem Ipsum, Minify JS/CSS/HTML (TextShell); Images→PDF, Compress PDF (Batch/File); Color Converter, Gradient Generator, Placeholder Image (Generator); Hash/Verify File (File)
 
 **Proposal status**

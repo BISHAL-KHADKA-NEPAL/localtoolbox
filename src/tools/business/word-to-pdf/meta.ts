@@ -16,16 +16,14 @@ export const meta: FileToolMeta = {
     'office',
     'offline',
   ],
-  status: 'draft', // flipped to 'live' once E2E passes
+  status: 'live',
   shell: 'file',
   version: 1,
   config: {
-    // .docx only — the legacy binary .doc format has no practical browser
-    // parser; we detect it and show a "Save As → .docx" hint instead.
-    accept: [
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      '.docx',
-    ],
+    // .docx converts; legacy .doc is ACCEPTED by the shell so users get the
+    // precise "Save As → .docx" error from process.ts (magic bytes are sniffed
+    // in the worker, so a renamed file is caught too).
+    accept: ['.docx', '.doc'],
     maxFileSize: 100 * 1024 * 1024,
     maxFiles: 1,
     outputFormat: 'pdf',

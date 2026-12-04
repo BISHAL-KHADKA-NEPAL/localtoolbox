@@ -36,8 +36,11 @@
     }
   });
 
-  function mimeAllowed(type: string): boolean {
+  function mimeAllowed(type: string, name: string): boolean {
     return meta.config.accept.some((pattern) => {
+      // Extension patterns (e.g. ".docx") match on the file name — some
+      // formats are easier to express as extensions, and the copy stays human.
+      if (pattern.startsWith('.')) return name.toLowerCase().endsWith(pattern.toLowerCase());
       if (pattern.endsWith('/*')) return type.startsWith(pattern.slice(0, -1));
       return type === pattern;
     });
@@ -53,7 +56,7 @@
 
   function addFiles(newFiles: File[]): void {
     for (const file of newFiles) {
-      if (!mimeAllowed(file.type)) {
+      if (!mimeAllowed(file.type, file.name)) {
         alert(`File type not allowed: ${file.type || 'unknown'} (accepted: ${meta.config.accept.join(', ')})`);
         continue;
       }

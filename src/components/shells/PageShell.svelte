@@ -55,8 +55,10 @@
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 
-  function mimeAllowed(type: string): boolean {
+  function mimeAllowed(type: string, name: string): boolean {
     return meta.config.accept.some((pattern) => {
+      // Extension patterns (".pdf") match on the file name.
+      if (pattern.startsWith('.')) return name.toLowerCase().endsWith(pattern.toLowerCase());
       if (pattern.endsWith('/*')) return type.startsWith(pattern.slice(0, -1));
       return type === pattern;
     });
@@ -80,7 +82,7 @@
     savedUrl = null;
     tiles = [];
 
-    if (!mimeAllowed(f.type) && !f.name.toLowerCase().endsWith('.pdf')) {
+    if (!mimeAllowed(f.type, f.name)) {
       error = `File type not allowed: ${f.type || 'unknown'} (accepted: ${meta.config.accept.join(', ')})`;
       return;
     }
