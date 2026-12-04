@@ -1,6 +1,7 @@
 /** @type {import('astro').AstroUserConfig} */
 import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
+import sitemap from '@astrojs/sitemap';
 import vitePWA from '@vite-pwa/astro';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,6 +82,7 @@ export default defineConfig({
   integrations: [
     svelte(),
     extractInlineForCSP(),
+    sitemap(), // only includes generated (live) pages — drafts never build
     vitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt'],
@@ -110,6 +112,15 @@ export default defineConfig({
             options: {
               cacheName: 'wasm-modules',
               expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
+            // Pagefind index + pdf.js assets: cached on first use, NOT precached
+            urlPattern: ({ url }) => url.pathname.startsWith('/pagefind/') || url.pathname.startsWith('/pdfjs/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lazy-libraries',
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
         ],

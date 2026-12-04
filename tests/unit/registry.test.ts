@@ -14,11 +14,12 @@ const CATEGORY_ORDER = [
 ];
 
 function textMeta(overrides: Partial<TextToolMeta> = {}): TextToolMeta {
+  const slug = overrides.slug ?? 'format-json';
   return {
-    slug: 'format-json',
+    slug,
     category: 'text',
-    title: 'Format JSON',
-    description: 'Formats JSON.',
+    title: overrides.title ?? `Tool ${slug}`,
+    description: overrides.description ?? `Tool ${slug} description.`,
     keywords: ['json'],
     status: 'live',
     shell: 'text',
@@ -131,5 +132,21 @@ describe('buildRegistry', () => {
       shell: 'nonsense' as unknown as ToolMeta['shell'],
     });
     expect(() => buildRegistry(modules, CATEGORY_ORDER)).toThrow(/invalid meta for "text\/x"/);
+  });
+
+  it('throws on duplicate titles (across live and draft)', () => {
+    const modules = {
+      '../tools/text/a/meta.ts': { meta: textMeta({ slug: 'a', title: 'Same Title', description: 'Alpha description.' }) },
+      '../tools/text/b/meta.ts': { meta: textMeta({ slug: 'b', title: 'Same Title', description: 'Beta description.' }) },
+    };
+    expect(() => buildRegistry(modules, CATEGORY_ORDER)).toThrow(/duplicate title "Same Title" \(also used by text\/a\)/);
+  });
+
+  it('throws on duplicate descriptions', () => {
+    const modules = {
+      '../tools/text/a/meta.ts': { meta: textMeta({ slug: 'a', title: 'Alpha Title', description: 'Same words here.' }) },
+      '../tools/text/b/meta.ts': { meta: textMeta({ slug: 'b', title: 'Beta Title', description: 'Same words here.' }) },
+    };
+    expect(() => buildRegistry(modules, CATEGORY_ORDER)).toThrow(/duplicate description \(also used by text\/a\)/);
   });
 });

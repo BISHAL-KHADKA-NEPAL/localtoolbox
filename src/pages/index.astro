@@ -124,13 +124,78 @@ const stats = registry.categoryStats;
 </Layout>
 
 <script>
-  // Search functionality (Pagefind client-side)
-  // Will be enhanced when Pagefind index is built
+  // Pagefind search — index is built at build time (postbuild), zero server.
+  // Only tool pages carry data-pagefind-body, so results are tools only.
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results') as HTMLDivElement | null;
+
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.target.matches('input, textarea')) {
       e.preventDefault();
-      document.getElementById('search-input')?.focus();
+      input?.focus();
     }
+  });
+
+  type Pagefind = {
+    search(q: string): Promise<{
+      results: Array<{ data(): Promise<{ url: string; meta?: { title?: string }; excerpt?: string }> }>;
+    }>;
+  };
+  let pagefind: Pagefind | null = null;
+  let loadFailed = false;
+
+  async function ensurePagefind(): Promise<Pagefind | null> {
+    if (pagefind || loadFailed) return pagefind;
+    try {
+      // Variable + @vite-ignore: the index only exists in dist/ after the
+      // postbuild step — Vite must not try to resolve it at build time.
+      const pagefindUrl = '/pagefind/pagefind.js';
+      pagefind = (await import(/* @vite-ignore */ pagefindUrl)) as Pagefind;
+    } catch {
+      loadFailed = true; // dev server: index only exists after `npm run build`
+    }
+    return pagefind;
+  }
+
+  function renderResults(entries: Array<{ url: string; title: string; excerpt: string }>): void {
+    if (!resultsEl) return;
+    resultsEl.textContent = '';
+    for (const entry of entries) {
+      const link = document.createElement('a');
+      link.href = entry.url;
+      link.className = 'search-hit';
+      const title = document.createElement('strong');
+      title.textContent = entry.title;
+      const excerpt = document.createElement('span');
+      excerpt.textContent = entry.excerpt;
+      link.append(title, excerpt);
+      resultsEl.append(link);
+    }
+    resultsEl.hidden = entries.length === 0;
+  }
+
+  let debounce: ReturnType<typeof setTimeout>;
+  input?.addEventListener('input', () => {
+    clearTimeout(debounce);
+    const q = input.value.trim();
+    if (q === '') {
+      resultsEl!.hidden = true;
+      resultsEl!.textContent = '';
+      return;
+    }
+    debounce = setTimeout(async () => {
+      const pf = await ensurePagefind();
+      if (!pf) return;
+      const search = await pf.search(q);
+      const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+      renderResults(
+        data.map((d) => ({
+          url: d.url,
+          title: d.meta?.title ?? d.url,
+          excerpt: (d.excerpt ?? '').replace(/<[^>]+>/g, ''),
+        })),
+      );
+    }, 150);
   });
 </script>
 
@@ -155,6 +220,11 @@ const stats = registry.categoryStats;
   .search-box input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(0,102,204,0.15); }
   .search-hint { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--color-muted); background: var(--color-bg-hover); padding: 0.125rem 0.375rem; border-radius: 3px; }
   .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 0.5rem; box-shadow: 0 8px 24px rgba(0,0,0,0.1); z-index: 10; max-height: 400px; overflow: auto; }
+  .search-results .search-hit { display: flex; flex-direction: column; gap: 0.125rem; padding: 0.75rem 1rem; text-decoration: none; color: var(--color-text); border-bottom: 1px solid var(--color-border); }
+  .search-results .search-hit:last-child { border-bottom: none; }
+  .search-results .search-hit:hover { background: var(--color-bg-hover); }
+  .search-results .search-hit strong { font-size: 0.9rem; color: var(--color-primary); }
+  .search-results .search-hit span { font-size: 0.8rem; color: var(--color-muted); }
   .categories-section, .featured-section, .features-section { padding: 4rem 0; }
   .section-header { text-align: center; margin-bottom: 3rem; }
   .section-header h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 0.5rem; }

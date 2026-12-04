@@ -59,6 +59,9 @@ async function recordFixture(page: Page, withAudio: boolean): Promise<RecordedFi
     let audioCtx: AudioContext | null = null;
     if (withAudio) {
       audioCtx = new AudioContext();
+      // Headless autoplay policy can start the context suspended — no samples
+      // get recorded unless we resume and wait for 'running'.
+      if (audioCtx.state !== 'running') await audioCtx.resume();
       const osc = audioCtx.createOscillator();
       osc.frequency.value = 440;
       const dst = audioCtx.createMediaStreamDestination();

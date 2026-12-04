@@ -397,6 +397,8 @@ export function buildRegistry(
   const tools = new Map<string, ToolMeta>();
   const liveByCategory = new Map<CategorySlug, ToolMeta[]>();
   const liveTools: ToolMeta[] = [];
+  const seenTitles = new Map<string, string>();
+  const seenDescriptions = new Map<string, string>();
 
   for (const [path, mod] of Object.entries(modules)) {
     const meta = mod?.meta;
@@ -423,6 +425,19 @@ export function buildRegistry(
     if (tools.has(key)) {
       throw new Error(`Registry: duplicate tool "${key}" (second definition at ${path})`);
     }
+
+    // Titles and descriptions must be unique across ALL tools (drafts included)
+    const titleKey = meta.title.trim().toLowerCase();
+    if (seenTitles.has(titleKey)) {
+      throw new Error(`Registry: duplicate title "${meta.title}" (also used by ${seenTitles.get(titleKey)})`);
+    }
+    seenTitles.set(titleKey, key);
+
+    const descKey = meta.description.trim().toLowerCase();
+    if (seenDescriptions.has(descKey)) {
+      throw new Error(`Registry: duplicate description (also used by ${seenDescriptions.get(descKey)})`);
+    }
+    seenDescriptions.set(descKey, key);
 
     const parsed = ToolMetaSchema.safeParse(meta);
     if (!parsed.success) {

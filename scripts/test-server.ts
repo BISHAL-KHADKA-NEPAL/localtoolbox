@@ -86,7 +86,8 @@ for (const [key, value] of headers) {
 }
 
 const server = createServer((req, res) => {
-  const url = req.url || '/';
+  // strip query string before resolving the file path
+  const url = (req.url || '/').split('?')[0];
   let filePath = join(DIST_DIR, url);
 
   // Handle directory requests
