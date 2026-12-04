@@ -70,8 +70,21 @@ test.describe('Privacy: No external network requests', () => {
     // Live tools in Phase 1 so far
     const tools = [
       { category: 'text', tool: 'format-json', shell: 'text' },
+      { category: 'text', tool: 'diff', shell: 'twopane' },
+      { category: 'text', tool: 'base64', shell: 'text' },
+      { category: 'text', tool: 'url-encode', shell: 'text' },
+      { category: 'text', tool: 'hash', shell: 'text' },
+      { category: 'text', tool: 'jwt-decoder', shell: 'text' },
       { category: 'images', tool: 'compress', shell: 'file' },
       { category: 'pdfs', tool: 'merge', shell: 'batch' },
+      { category: 'pdfs', tool: 'extract-pages', shell: 'file' },
+      { category: 'pdfs', tool: 'delete-pages', shell: 'file' },
+      { category: 'pdfs', tool: 'rotate-pages', shell: 'file' },
+      { category: 'pdfs', tool: 'split', shell: 'file' },
+      { category: 'pdfs', tool: 'reorder-pages', shell: 'pages' },
+      { category: 'security', tool: 'password', shell: 'generator' },
+      { category: 'security', tool: 'uuid', shell: 'generator' },
+      { category: 'media', tool: 'extract-audio', shell: 'file' },
     ];
 
     for (const { category, tool, shell } of tools) {
@@ -81,12 +94,14 @@ test.describe('Privacy: No external network requests', () => {
       // Fail if 404
       expect(response?.status(), `Tool ${category}/${tool} returned ${response?.status()} (expected 200)`).toBe(200);
       
-      // Fail if tool UI (shell) is missing
+      // Fail if tool UI (shell) is missing — the shell root class is
+      // `${shell}-shell` except the pages shell (`.page-shell`)
       const toolPage = page.locator('.tool-page');
       await expect(toolPage, `Tool ${category}/${tool} missing .tool-page`).toBeVisible({ timeout: 5000 });
-      
-      const shellComponent = page.locator(`.${shell}-shell`);
-      await expect(shellComponent, `Tool ${category}/${tool} missing .${shell}-shell`).toBeVisible({ timeout: 5000 });
+
+      const shellClass = shell === 'pages' ? 'page-shell' : `${shell}-shell`;
+      const shellComponent = page.locator(`.${shellClass}`);
+      await expect(shellComponent, `Tool ${category}/${tool} missing .${shellClass}`).toBeVisible({ timeout: 5000 });
       
       expect(externalRequests, `Tool ${category}/${tool} made external requests`).toEqual([]);
     }
