@@ -1,166 +1,840 @@
 ---
 /**
- * Homepage — hero, search, category grid, featured tools.
+ * Homepage — hero, facts strip, category grid, live tools, how it works, FAQ.
+ *
+ * Every count on this page comes from the registry, so the live tool count
+ * and the per-category counts can never drift from what is actually built.
  */
 import { loadRegistry } from '@/lib/registry';
 import { categories } from '@/content/categories';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import SearchBox from '@/components/core/SearchBox.astro';
+import Icon from '@/components/core/Icon.astro';
+import DotMatrix from '@/components/core/DotMatrix.astro';
+import { SITE, TOOL_COUNT_TARGET, CATEGORY_COUNT } from '@/config/site';
 
 const registry = await loadRegistry();
+const liveTools = registry.liveTools;
+const liveCount = liveTools.length;
 const stats = registry.categoryStats;
+
+const STEPS = [
+  {
+    n: '01',
+    title: 'Pick a tool',
+    body: 'Search by name or browse the category grid. Every tool has its own page, its own description and a plain-language explanation of what it does.',
+  },
+  {
+    n: '02',
+    title: 'It runs on your device',
+    body: 'The page loads the tool’s code and starts working inside your browser tab. Your file is read from your disk and never leaves it.',
+  },
+  {
+    n: '03',
+    title: 'You get the result',
+    body: 'Download the finished file straight from the page. No account, no queue, no watermark — and no server anywhere in the loop.',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Do my files ever get uploaded?',
+    a: 'No. Every tool runs as JavaScript inside your browser tab: the page loads the code from this site, the code reads your file locally, and the result is saved back to your device. The Content-Security-Policy served with every page blocks all outbound connections, so an accidental upload is not merely unlikely — it is impossible. You can check it yourself: open the network tab and watch it stay empty.',
+  },
+  {
+    q: 'Does it work without an internet connection?',
+    a: 'Yes. Install it as an app, or let the service worker cache it after the first visit, and every tool keeps working offline. The first visit needs a connection to download the tool’s code and its fonts; after that the whole thing runs from your device’s cache.',
+  },
+  {
+    q: 'Are there file-size or usage limits?',
+    a: 'Each tool enforces its own cap, shown in the tool’s own settings — usually 50–200 MB depending on how much memory the format needs. There are no daily quotas, no rate limits and no account tiers, because there is no server to ration.',
+  },
+  {
+    q: 'How is this different from an online converter?',
+    a: 'Online converters need your file on their server, which means your data sits in someone else’s hands and often in their logs. Here the file never exists anywhere else. It also means the tools keep working offline, run faster because nothing is uploaded and downloaded back, and cost nothing to use.',
+  },
+  {
+    q: 'Can I self-host it or read the code?',
+    a: 'Yes. The project is MIT licensed and the whole site is static files — HTML, CSS and JavaScript — that any static host or object store can serve. Cloudflare Pages is only the default. Read the source, audit it, fork it, or run it on your own machine.',
+  },
+  {
+    q: `Why does it say ${TOOL_COUNT_TARGET} tools when only ${liveCount} are live?`,
+    a: `${TOOL_COUNT_TARGET} is the roadmap, not a claim about today. The site publishes only the tools that are finished and tested; the rest are marked “coming soon” and stay out of search results and the sitemap. The live count in the strip above is the real number, updated on every build.`,
+  },
+];
 ---
 
 <BaseLayout
-  title="Local Toolbox — Privacy-First Browser Tools"
-  description="Process images, PDFs, code, data, and more — entirely in your browser. No uploads. No server. Complete privacy."
+  title={`${SITE.name} — Privacy-First Browser Tools`}
+  description={SITE.description}
   showSearch={false}
   titleSuffix={false}
 >
-  <header class="hero">
-    <h1>Local Toolbox</h1>
-    <p class="tagline">546 browser-based tools that process files locally with complete privacy.</p>
-    <p class="subtitle">No uploads. No server. No tracking. Everything runs on your device.</p>
-    <div class="hero-actions">
-      <a href="/categories/images" class="btn primary">Browse Tools</a>
-      <a href="#search" class="btn secondary">Search Tools</a>
-    </div>
-    <div class="trust-badges">
-      <span>✓ Zero external requests</span>
-      <span>✓ Works offline</span>
-      <span>✓ Open source</span>
-    </div>
-  </header>
+  <!-- ============================ HERO ============================ -->
+  <section class="hero">
+    <span class="hero-art" aria-hidden="true"><DotMatrix /></span>
 
-  <section id="search" class="search-section" aria-labelledby="search-heading">
-    <div class="container">
-      <h2 id="search-heading" class="visually-hidden">Search tools</h2>
-      <SearchBox variant="hero" />
+    <div class="container hero-inner">
+      <p class="eyebrow eyebrow--accent">
+        {CATEGORY_COUNT} categories · open source · works offline
+      </p>
+
+      <h1 class="hero-title">
+        Every tool.<br />
+        <span class="accent">Zero uploads.</span>
+      </h1>
+
+      <p class="hero-promise">{SITE.privacyPromise}.</p>
+
+      <div class="hero-search">
+        <SearchBox
+          variant="hero"
+          placeholder="Search tools… (compress, merge, format, hash)"
+        />
+      </div>
+
+      <div class="hero-links">
+        <a class="arrow-link" href="#categories">Browse {CATEGORY_COUNT} categories</a>
+        <a class="arrow-link" href="#how-it-works">How it works</a>
+      </div>
     </div>
   </section>
 
-  <section class="categories-section" aria-labelledby="categories-heading">
+  <!-- ========================= FACTS STRIP ======================== -->
+  <section class="facts" aria-label="Privacy facts">
     <div class="container">
-      <header class="section-header">
-        <h2 id="categories-heading">Browse by Category</h2>
-        <p>12 categories, 546 tools — all local, all private</p>
+      <dl class="facts-grid">
+        <div class="fact">
+          <dt class="fact-value">{liveCount}</dt>
+          <dd class="fact-label">live tools today</dd>
+        </div>
+        <div class="fact">
+          <dt class="fact-value">0 uploads</dt>
+          <dd class="fact-label">files never leave your device</dd>
+        </div>
+        <div class="fact">
+          <dt class="fact-value">No analytics or ads</dt>
+          <dd class="fact-label">no trackers, no cookies, no accounts</dd>
+        </div>
+      </dl>
+      <p class="roadmap">
+        <span class="eyebrow">Roadmap</span>
+        {TOOL_COUNT_TARGET} tools across {CATEGORY_COUNT} categories — {liveCount} live today.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========================== CATEGORIES ======================== -->
+  <section id="categories" class="section categories" aria-labelledby="categories-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">01 — Categories</p>
+        <h2 id="categories-heading" class="section-title">
+          Pick a shelf, <span class="accent">start working</span>
+        </h2>
+        <p class="section-lede">
+          {CATEGORY_COUNT} categories on the roadmap. Everything that is finished and tested is
+          live right now — the rest is marked coming soon.
+        </p>
       </header>
-      <div class="categories-grid">
-        {categories.map((cat) => {
-          const count = stats.get(cat.slug) || 0;
-          return (
-            <article class="category-card">
-              <a href={`/categories/${cat.slug}`}>
-                <div class="category-icon">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" data-lucide={cat.icon}>
-                    <!-- Icon will be replaced by Lucide or custom SVG -->
-                  </svg>
-                </div>
-                <h3>{cat.title}</h3>
-                <p>{cat.description}</p>
-                <span class="tool-count">{count} tools</span>
+
+      <ul class="category-grid">
+        {
+          categories.map((cat) => {
+            const count = stats.get(cat.slug) ?? 0;
+            return (
+              <li>
+                <a class="category-card" href={`/categories/${cat.slug}`}>
+                  <span class="category-icon">
+                    <Icon name={cat.icon} size={20} />
+                  </span>
+                  <span class="category-title">{cat.title}</span>
+                  <span class="category-desc">{cat.description}</span>
+                  <span class={count > 0 ? 'category-tag category-tag--live' : 'category-tag category-tag--soon'}>
+                    {count > 0 ? `${count} ${count === 1 ? 'tool' : 'tools'}` : 'Coming soon'}
+                  </span>
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- =========================== LIVE TOOLS ======================== -->
+  <section class="section tools" aria-labelledby="tools-heading">
+    <div class="container">
+      <header class="section-head">
+        <p class="eyebrow">02 — Live now</p>
+        <h2 id="tools-heading" class="section-title">
+          {liveCount} tools, <span class="accent">ready to use</span>
+        </h2>
+        <p class="section-lede">
+          Every one of these runs entirely in your browser. Open one, drop in a file, get the
+          result back.
+        </p>
+      </header>
+
+      <ul class="tool-grid">
+        {
+          liveTools.map((tool) => (
+            <li>
+              <a class="tool-card" href={`/${tool.category}/${tool.slug}`}>
+                <span class="tool-card-head">
+                  <span class="tool-title">{tool.title}</span>
+                  <span class="tool-arrow" aria-hidden="true">→</span>
+                </span>
+                <span class="tool-desc">{tool.description}</span>
+                <span class="tool-cat">
+                  {categories.find((c) => c.slug === tool.category)?.title ?? tool.category}
+                </span>
               </a>
-            </article>
-          );
-        })}
-      </div>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
 
-  <section class="featured-section" aria-labelledby="featured-heading">
-    <div class="container">
-      <header class="section-header">
-        <h2 id="featured-heading">Popular Tools</h2>
-        <p>Start with these high-demand tools</p>
+  <!-- ========================= HOW IT WORKS ======================== -->
+  <section id="how-it-works" class="dark-band" aria-labelledby="how-heading">
+    <span class="dark-art" aria-hidden="true"><DotMatrix /></span>
+
+    <div class="container dark-inner">
+      <header class="section-head section-head--dark">
+        <p class="eyebrow eyebrow--accent">03 — How it works</p>
+        <h2 id="how-heading" class="section-title">
+          Three steps, <span class="accent">no server</span>
+        </h2>
       </header>
-      <div class="featured-grid">
-        {[
-          { category: 'images', slug: 'compress', title: 'Compress Image', desc: 'Reduce JPEG/PNG/WebP size with mozjpeg/oxipng' },
-          { category: 'pdfs', slug: 'merge', title: 'Merge PDFs', desc: 'Combine multiple PDFs into one' },
-          { category: 'text', slug: 'format-json', title: 'Format JSON', desc: 'Pretty-print, minify, validate JSON' },
-          { category: 'developer', slug: 'format-code', title: 'Format Code', desc: 'Prettier for JS/TS/CSS/HTML' },
-          { category: 'security', slug: 'password', title: 'Password Generator', desc: 'Secure passwords & passphrases' },
-          { category: 'design', slug: 'placeholder', title: 'Placeholder Image', desc: 'Generate dummy images with text' },
-        ].map((tool) => (
-          <article class="featured-card">
-            <h3><a href={`/${tool.category}/${tool.slug}`}>{tool.title}</a></h3>
-            <p>{tool.desc}</p>
-            <a href={`/${tool.category}/${tool.slug}`} class="btn outline">Open Tool</a>
-          </article>
-        ))}
-      </div>
+
+      <ol class="steps">
+        {
+          STEPS.map((step) => (
+            <li class="step">
+              <span class="step-number">{step.n}</span>
+              <h3 class="step-title">{step.title}</h3>
+              <p class="step-body">{step.body}</p>
+            </li>
+          ))
+        }
+      </ol>
+
+      <p class="dark-note">
+        <span class="dark-note-icon"><Icon name="lock" size={16} /></span>
+        The strict Content-Security-Policy on every page blocks all outbound connections —
+        <span class="accent">connect-src 'self'</span> — so no tool can phone home even if it
+        wanted to.
+      </p>
     </div>
   </section>
 
-  <section class="features-section" aria-labelledby="features-heading">
+  <!-- =============================== FAQ =========================== -->
+  <section id="faq" class="section faq-section" aria-labelledby="faq-heading">
     <div class="container">
-      <header class="section-header">
-        <h2 id="features-heading">Why Local Toolbox?</h2>
+      <header class="section-head">
+        <p class="eyebrow">04 — FAQ</p>
+        <h2 id="faq-heading" class="section-title">
+          The questions <span class="accent">everyone asks</span>
+        </h2>
       </header>
-      <div class="features-grid">
-        <article class="feature">
-          <h3>Complete Privacy</h3>
-          <p>Strict CSP blocks all external connections. Your files never leave your browser.</p>
-        </article>
-        <article class="feature">
-          <h3>Works Offline</h3>
-          <p>Install as PWA. All tools work without internet after first visit.</p>
-        </article>
-        <article class="feature">
-          <h3>No Limits</h3>
-          <p>Process files up to 100MB+. No quotas, no accounts, no restrictions.</p>
-        </article>
-        <article class="feature">
-          <h3>Open Source</h3>
-          <p>MIT licensed. Audit the code. Self-host if you want.</p>
-        </article>
+
+      <!-- CSS-only tabs: a radio group drives which answer is visible.
+           No JavaScript, and the radios stay keyboard-navigable.
+           Adding a FAQ means adding a matching `.faq-a-N` rule below. -->
+      <div class="faq-grid">
+        {
+          FAQS.map((faq, i) => (
+            <>
+              <input
+                class="faq-radio"
+                type="radio"
+                name="faq"
+                id={`faq-q-${i}`}
+                checked={i === 0}
+              />
+              <label class="faq-question" for={`faq-q-${i}`}>
+                <span>{faq.q}</span>
+                <span class="faq-mark" aria-hidden="true">→</span>
+              </label>
+              <div class={`faq-answer faq-a-${i}`}>
+                <p>{faq.a}</p>
+              </div>
+            </>
+          ))
+        }
       </div>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .hero { text-align: center; padding: 4rem 1.5rem; background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-hover) 100%); border-bottom: 1px solid var(--color-border); }
-  .hero h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin: 0 0 1rem; background: linear-gradient(135deg, var(--color-primary), #00a3e0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-  .tagline { font-size: clamp(1.125rem, 2.5vw, 1.5rem); color: var(--color-muted); margin: 0 0 0.5rem; font-weight: 500; }
-  .subtitle { font-size: 1rem; color: var(--color-muted); margin: 0 0 2rem; max-width: 600px; margin-left: auto; margin-right: auto; }
-  .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem; }
-  .btn { display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 1rem; transition: all 0.15s; }
-  .btn.primary { background: var(--color-primary); color: white; border: none; }
-  .btn.primary:hover { background: var(--color-primary-hover); }
-  .btn.secondary { background: transparent; color: var(--color-primary); border: 2px solid var(--color-primary); }
-  .btn.secondary:hover { background: var(--color-primary); color: white; }
-  .btn.outline { background: transparent; color: var(--color-primary); border: 1px solid var(--color-primary); padding: 0.5rem 1rem; font-size: 0.875rem; }
-  .btn.outline:hover { background: var(--color-primary); color: white; }
-  .trust-badges { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; font-size: 0.875rem; color: var(--color-muted); }
-  .search-section { padding: 2rem 0; }
-  .search-section :global(.search-box) { max-width: 600px; margin: 0 auto; }
-  .categories-section, .featured-section, .features-section { padding: 4rem 0; }
-  .section-header { text-align: center; margin-bottom: 3rem; }
-  .section-header h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 0.5rem; }
-  .section-header p { color: var(--color-muted); font-size: 1.125rem; margin: 0; }
-  .categories-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-  @media (min-width: 600px) { .categories-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 900px) { .categories-grid { grid-template-columns: repeat(4, 1fr); } }
-  .category-card { border: 1px solid var(--color-border); border-radius: 12px; padding: 1.5rem; background: var(--color-bg); text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; height: 100%; }
-  .category-card:hover { border-color: var(--color-primary); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
-  .category-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--color-primary); display: flex; align-items: center; justify-content: center; color: white; margin-bottom: 1rem; }
-  .category-card h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
-  .category-card p { margin: 0 0 1rem; color: var(--color-muted); font-size: 0.875rem; flex: 1; }
-  .tool-count { font-size: 0.75rem; color: var(--color-primary); font-weight: 600; }
-  .featured-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-  @media (min-width: 600px) { .featured-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 900px) { .featured-grid { grid-template-columns: repeat(3, 1fr); } }
-  .featured-card { border: 1px solid var(--color-border); border-radius: 8px; padding: 1.5rem; background: var(--color-bg); display: flex; flex-direction: column; }
-  .featured-card h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
-  .featured-card h3 a { color: var(--color-text); text-decoration: none; }
-  .featured-card h3 a:hover { color: var(--color-primary); }
-  .featured-card p { margin: 0 0 1rem; color: var(--color-muted); font-size: 0.875rem; flex: 1; }
-  .features-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
-  @media (min-width: 600px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 900px) { .features-grid { grid-template-columns: repeat(4, 1fr); } }
-  .feature { padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
-  .feature h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
-  .feature p { margin: 0; color: var(--color-muted); }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  /* ------------------------------ hero ------------------------------ */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: var(--border-width) solid var(--line);
+    background: var(--bg);
+  }
+
+  .hero-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 48%;
+    color: var(--dot-ink);
+    pointer-events: none;
+    animation: drift 28s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-20px, -14px, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-art {
+      animation: none;
+    }
+  }
+
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-block: var(--space-16) var(--space-12);
+  }
+
+  .hero-title {
+    font-size: var(--text-display);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    font-weight: 700;
+    margin: var(--space-5) 0 var(--space-6);
+    max-width: 18ch;
+  }
+
+  .hero-promise {
+    font-size: var(--text-xl);
+    line-height: 1.35;
+    color: var(--ink-2);
+    max-width: 34ch;
+    margin-bottom: var(--space-8);
+  }
+
+  .hero-search {
+    max-width: 560px;
+  }
+
+  .hero-search :global(.search-box) {
+    max-width: none;
+  }
+
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    margin-top: var(--space-8);
+  }
+
+  @media (max-width: 860px) {
+    .hero-art {
+      inset: 0;
+      width: 100%;
+      color: var(--dot-ink);
+      opacity: 0.8;
+    }
+
+    .hero-inner {
+      padding-block: var(--space-10) var(--space-8);
+    }
+
+    .hero-title {
+      margin-top: var(--space-4);
+      font-size: clamp(2.75rem, 13vw, 4rem);
+    }
+
+    .hero-promise {
+      font-size: var(--text-lg);
+      margin-bottom: var(--space-6);
+    }
+  }
+
+  /* --------------------------- facts strip -------------------------- */
+  .facts {
+    border-bottom: var(--border-width) solid var(--line);
+    background: var(--surface);
+  }
+
+  .facts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    margin: 0;
+  }
+
+  .fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-6) 0;
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .fact:last-child {
+    border-bottom: none;
+  }
+
+  .fact-value {
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: var(--tracking-tight);
+    color: var(--accent-ink);
+  }
+
+  .fact-label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--ink-muted);
+  }
+
+  .roadmap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-4) 0 var(--space-6);
+    border-top: var(--border-width) solid var(--line);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 720px) {
+    .facts-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .fact {
+      border-bottom: none;
+      border-right: var(--border-width) solid var(--line);
+      padding: var(--space-8) var(--space-6);
+    }
+
+    .fact:first-child {
+      padding-left: 0;
+    }
+
+    .fact:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+  }
+
+  /* ----------------------------- sections ---------------------------- */
+  .section {
+    padding-block: var(--space-16);
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .section-head {
+    margin-bottom: var(--space-10);
+    max-width: 60ch;
+  }
+
+  .section-title {
+    font-size: var(--text-display-sm);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    font-weight: 700;
+    margin: var(--space-4) 0 var(--space-4);
+  }
+
+  .section-lede {
+    font-size: var(--text-lg);
+    color: var(--ink-muted);
+    max-width: 52ch;
+  }
+
+  @media (max-width: 640px) {
+    .section {
+      padding-block: var(--space-12);
+    }
+  }
+
+  /* ---------------------------- categories --------------------------- */
+  .category-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 620px) {
+    .category-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .category-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .category-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-5);
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--surface);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--duration-fast) var(--ease),
+      background-color var(--duration-fast) var(--ease);
+  }
+
+  .category-card:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  .category-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: var(--space-2);
+    color: var(--accent-ink);
+    background: var(--accent-wash);
+    border-radius: var(--radius-sm);
+  }
+
+  .category-title {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .category-desc {
+    flex: 1;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .category-tag {
+    margin-top: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+  }
+
+  .category-tag--live {
+    color: var(--accent-ink);
+  }
+
+  .category-tag--soon {
+    color: var(--ink-muted);
+  }
+
+  /* ----------------------------- live tools -------------------------- */
+  .tools {
+    background: var(--surface);
+  }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 620px) {
+    .tool-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .tool-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .tool-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-5);
+    text-decoration: none;
+    color: var(--ink);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--duration-fast) var(--ease);
+  }
+
+  .tool-card:hover {
+    border-color: var(--accent);
+  }
+
+  .tool-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .tool-title {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .tool-arrow {
+    color: var(--accent-ink);
+    transition: transform var(--duration-fast) var(--ease);
+  }
+
+  .tool-card:hover .tool-arrow {
+    transform: translateX(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool-arrow {
+      transition: none;
+    }
+  }
+
+  .tool-desc {
+    flex: 1;
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .tool-cat {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--ink-muted);
+  }
+
+  /* --------------------------- how it works -------------------------- */
+  .dark-band {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--space-16);
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+  }
+
+  .dark-art {
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 42%;
+    height: 100%;
+    color: var(--dot-ink-dark);
+    pointer-events: none;
+  }
+
+  .dark-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-head--dark .section-title {
+    color: var(--dark-ink);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    counter-reset: step;
+  }
+
+  @media (min-width: 860px) {
+    .steps {
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-6);
+    }
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-5);
+    border-top: var(--border-width) solid var(--dark-line);
+  }
+
+  .step-number {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--accent-on-dark);
+  }
+
+  .step-title {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: var(--tracking-snug);
+    color: var(--dark-ink);
+  }
+
+  .step-body {
+    font-size: var(--text-sm);
+    color: var(--dark-ink-muted);
+  }
+
+  .dark-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-12);
+    padding: var(--space-5);
+    border: var(--border-width) solid var(--dark-line);
+    border-radius: var(--radius-lg);
+    font-size: var(--text-sm);
+    color: var(--dark-ink-muted);
+    max-width: 76ch;
+  }
+
+  .dark-note-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--accent-on-dark);
+  }
+
+  .dark-note .accent {
+    color: var(--accent-on-dark);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  /* -------------------------------- FAQ ------------------------------ */
+  .faq-section {
+    background: var(--bg);
+    border-bottom: none;
+  }
+
+  .faq-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  @media (min-width: 900px) {
+    .faq-grid {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      column-gap: var(--space-8);
+      row-gap: var(--space-2);
+      align-items: start;
+    }
+
+    .faq-question {
+      grid-column: 1;
+    }
+
+    .faq-answer {
+      grid-column: 2;
+    }
+  }
+
+  .faq-radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .faq-question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: var(--tracking-snug);
+    color: var(--ink);
+    background: var(--surface);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease),
+      color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  }
+
+  .faq-question:hover {
+    border-color: var(--line-strong);
+  }
+
+  .faq-radio:checked + .faq-question {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: var(--accent-wash);
+  }
+
+  .faq-radio:focus-visible + .faq-question {
+    outline: var(--border-focus) solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .faq-mark {
+    color: var(--accent-ink);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease);
+  }
+
+  .faq-radio:checked + .faq-question .faq-mark {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-question,
+    .faq-mark {
+      transition: none;
+    }
+  }
+
+  .faq-answer {
+    display: none;
+    padding: var(--space-5);
+    background: var(--surface-2);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    font-size: var(--text-base);
+    color: var(--ink-2);
+  }
+
+  .faq-answer p {
+    max-width: 62ch;
+  }
+
+  /* One rule per question: the checked radio reveals its answer. */
+  #faq-q-0:checked ~ .faq-a-0,
+  #faq-q-1:checked ~ .faq-a-1,
+  #faq-q-2:checked ~ .faq-a-2,
+  #faq-q-3:checked ~ .faq-a-3,
+  #faq-q-4:checked ~ .faq-a-4,
+  #faq-q-5:checked ~ .faq-a-5 {
+    display: block;
+  }
 </style>
