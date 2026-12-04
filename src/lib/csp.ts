@@ -28,8 +28,20 @@ export function buildCSPHeader(): string {
     .join('; ');
 }
 
+/**
+ * Directives that browsers ignore when the policy is delivered through a
+ * <meta> element (they only work as an HTTP response header). Chrome logs a
+ * console error for each one it sees, which would trip the zero-CSP-violation
+ * tests, so they are stripped from the meta variant and kept in the header.
+ */
+const META_IGNORED_DIRECTIVES: readonly string[] = ['frame-ancestors', 'report-uri', 'sandbox'];
+
 export function buildCSPMetaTag(): string {
-  return `<meta http-equiv="Content-Security-Policy" content="${buildCSPHeader()}">`;
+  const directives = Object.entries(CSP_DIRECTIVES)
+    .filter(([directive]) => !META_IGNORED_DIRECTIVES.includes(directive))
+    .map(([directive, values]) => `${directive} ${values.join(' ')}`)
+    .join('; ');
+  return `<meta http-equiv="Content-Security-Policy" content="${directives}">`;
 }
 
 // Export for use in Astro components

@@ -22,6 +22,12 @@ export const getStaticPaths: GetStaticPaths<Props> = async () => {
 const { meta } = Astro.props;
 const category = meta.category;
 const tool = meta.slug;
+
+// The CSP <meta> must be injected as raw HTML — `{CSP_META_TAG}` would be
+// escaped and parsed as visible text inside <body>. It is only emitted in
+// production builds: Astro's dev server injects inline scripts/styles for
+// HMR, which a `script-src 'self'` policy would block.
+const cspMeta = import.meta.env.PROD ? CSP_META_TAG : '';
 ---
 
 <!doctype html>
@@ -33,7 +39,7 @@ const tool = meta.slug;
     <meta name="description" content={meta.description} />
     <meta name="keywords" content={meta.keywords.join(', ')} />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />
-    {CSP_META_TAG}
+    {cspMeta && <Fragment set:html={cspMeta} />}
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content={meta.title} />
