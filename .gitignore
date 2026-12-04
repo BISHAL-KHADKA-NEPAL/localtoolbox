@@ -26,6 +26,9 @@ playwright-report/
 test-results/
 coverage/
 
+# Design review screenshots (local artefacts, not repo content)
+screenshots/
+
 # Environment
 .env
 .env.local

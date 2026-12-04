@@ -1,0 +1,225 @@
+/*
+ * ============================================================
+ *  DESIGN TOKENS — the single source of truth for the visual system.
+ * ============================================================
+ *  Colour, type, spacing, radius, borders and motion live here and
+ *  nowhere else. Both themes are defined in this file:
+ *
+ *    • light  — the default
+ *    • dark   — applied by prefers-color-scheme, or forced by
+ *               <html data-theme="dark"> (the theme toggle)
+ *
+ *  Components must never hard-code a colour — always reference a token.
+ */
+
+/* ---------------------------------------------------------------
+   1. Theme-independent tokens (type, space, radius, layout, motion)
+   --------------------------------------------------------------- */
+:root {
+  /* ---- Typefaces ---- */
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* ---- Type scale ---- */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+  --text-display: clamp(2.5rem, 7.5vw, 5.25rem);
+  --text-display-sm: clamp(1.875rem, 5vw, 3rem);
+
+  /* ---- Line height ---- */
+  --leading-tight: 0.98;
+  --leading-snug: 1.2;
+  --leading-normal: 1.65;
+
+  /* ---- Letter spacing ---- */
+  --tracking-tight: -0.035em;
+  --tracking-snug: -0.015em;
+  --tracking-eyebrow: 0.14em;
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+
+  /* ---- Radius ---- */
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  /* ---- Borders ---- */
+  --border-width: 1px;
+  --border-focus: 2px;
+
+  /* ---- Layout ---- */
+  --container: 1200px;
+  --container-narrow: 880px;
+  --header-height: 60px;
+
+  /* ---- Motion ---- */
+  --duration-fast: 120ms;
+  --duration: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+/* ---------------------------------------------------------------
+   2. Light theme (default)
+   --------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f7f5f1; /* warm off-white page */
+  --surface: #ffffff;
+  --surface-2: #f1eee8;
+  --surface-3: #e9e5dc;
+
+  /* Ink */
+  --ink: #101014;
+  --ink-2: #35333a;
+  --ink-muted: #5a5750;
+
+  /* Lines */
+  --line: #dfdbd2;
+  --line-strong: #c6c1b5;
+
+  /* Accent — one electric blue */
+  --accent: #2b4bf2; /* fills, borders, buttons */
+  --accent-ink: #1e36b8; /* accent used as text on light surfaces (9.0:1) */
+  --accent-on-dark: #7d96ff; /* accent used as text on dark sections (6.4:1) */
+  --accent-contrast: #ffffff;
+  --accent-wash: #eaeeff;
+
+  /* Status */
+  --danger: #b42318;
+  --danger-wash: #fdebe9;
+  --success: #0f7b4f;
+  --success-wash: #e6f4ec;
+
+  /* Focus */
+  --focus: #2b4bf2;
+
+  /* Dark feature sections (used inside light pages too) */
+  --dark-bg: #0b0b10;
+  --dark-surface: #121218;
+  --dark-surface-2: #181820;
+  --dark-line: #26262f;
+  --dark-ink: #f2f2f5;
+  --dark-ink-muted: #a3a3ae;
+
+  /* Decorative dot-matrix art */
+  --dot-ink: rgba(16, 16, 20, 0.13);
+  --dot-ink-strong: rgba(43, 75, 242, 0.35);
+  --dot-ink-dark: rgba(125, 150, 255, 0.2);
+
+  /* ---- Legacy aliases ----
+     The six shells still reference the pre-refactor variable names.
+     Mapping them here means every shell picks up the new themes
+     without touching a single shell file. */
+  --color-bg: var(--bg);
+  --color-bg-hover: var(--surface-2);
+  --color-bg-code: var(--surface-2);
+  --color-text: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-border: var(--line);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-ink);
+  --color-error: var(--danger);
+  --color-link: var(--accent-ink);
+  --max-width: var(--container);
+  --spacing: var(--space-6);
+}
+
+/* ---------------------------------------------------------------
+   3. Dark theme
+   Applied when the OS asks for dark, unless the user explicitly
+   chose light. `<html data-theme="dark">` forces it either way.
+   --------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --bg: #0b0b10;
+    --surface: #121218;
+    --surface-2: #181820;
+    --surface-3: #21212b;
+
+    --ink: #f2f2f5;
+    --ink-2: #d6d6de;
+    --ink-muted: #a3a3ae;
+
+    --line: #26262f;
+    --line-strong: #3a3a46;
+
+    --accent: #3d5bff;
+    --accent-ink: #8fa6ff;
+    --accent-on-dark: #8fa6ff;
+    --accent-contrast: #ffffff;
+    --accent-wash: #171a2e;
+
+    --danger: #ff8a80;
+    --danger-wash: #2a1614;
+    --success: #6ee7a8;
+    --success-wash: #10231a;
+
+    --focus: #8fa6ff;
+
+    --dot-ink: rgba(242, 242, 245, 0.1);
+    --dot-ink-strong: rgba(143, 166, 255, 0.4);
+    --dot-ink-dark: rgba(143, 166, 255, 0.24);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0b0b10;
+  --surface: #121218;
+  --surface-2: #181820;
+  --surface-3: #21212b;
+
+  --ink: #f2f2f5;
+  --ink-2: #d6d6de;
+  --ink-muted: #a3a3ae;
+
+  --line: #26262f;
+  --line-strong: #3a3a46;
+
+  --accent: #3d5bff;
+  --accent-ink: #8fa6ff;
+  --accent-on-dark: #8fa6ff;
+  --accent-contrast: #ffffff;
+  --accent-wash: #171a2e;
+
+  --danger: #ff8a80;
+  --danger-wash: #2a1614;
+  --success: #6ee7a8;
+  --success-wash: #10231a;
+
+  --focus: #8fa6ff;
+
+  --dot-ink: rgba(242, 242, 245, 0.1);
+  --dot-ink-strong: rgba(143, 166, 255, 0.4);
+  --dot-ink-dark: rgba(143, 166, 255, 0.24);
+}

@@ -17,7 +17,9 @@ interface PackageInfo {
 }
 
 const AGPL_GPL_LICENSES = ['AGPL-3.0', 'GPL-2.0', 'GPL-3.0', 'LGPL-2.0', 'LGPL-3.0'];
-const ACCEPTABLE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'ISC', 'MPL-2.0', 'Unlicense', 'CC0-1.0', 'Zlib', 'Python-2.0'];
+// OFL-1.1 covers the self-hosted webfonts (SIL Open Font License) — permissive,
+// but not on the default list, so it is added explicitly.
+const ACCEPTABLE_LICENSES = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'ISC', 'MPL-2.0', 'Unlicense', 'CC0-1.0', 'Zlib', 'Python-2.0', 'OFL-1.1'];
 
 async function main() {
   const pkgPath = resolve('package.json');

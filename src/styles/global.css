@@ -1,12 +1,11 @@
 /*
- * Global styles — loaded as an external stylesheet (required by strict CSP:
- * style-src 'self', no inline styles).
- * Astro sets style="display: contents" inline on <astro-island>, which the
- * strict CSP blocks — the build integration strips that attribute, and this
- * rule replaces it.
+ * Global stylesheet entry point.
+ *
+ * Loaded as an external stylesheet (required by the strict CSP:
+ * `style-src 'self'`, no `unsafe-inline`).
+ *
+ * Import order matters: fonts → tokens → base.
  */
-astro-island,
-astro-slot,
-astro-static-slot {
-  display: contents;
-}
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';

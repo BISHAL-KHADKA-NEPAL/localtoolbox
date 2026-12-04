@@ -1,8 +1,8 @@
 # License Audit
 
-Generated: 2026-12-03T20:42:22.953Z
+Generated: 2026-12-04T11:43:53.629Z
 
-Total packages: 23
+Total packages: 26
 Flagged (AGPL/GPL): 0
 Unknown/Other: 0
 
@@ -11,7 +11,10 @@ Unknown/Other: 0
 | Package | Version | License | Repository |
 |---------|---------|---------|------------|
 | @astrojs/check | 0.9.12 | MIT | [link](git+https://github.com/withastro/astro.git) |
+| @astrojs/sitemap | 3.7.7 | MIT | [link](git+https://github.com/withastro/astro.git) |
 | @astrojs/svelte | 7.2.5 | MIT | [link](git+https://github.com/withastro/astro.git) |
+| @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 | [link](git+https://github.com/fontsource/font-files.git) |
+| @fontsource-variable/space-grotesk | 5.3.0 | OFL-1.1 | [link](git+https://github.com/fontsource/font-files.git) |
 | @jsquash/jpeg | 1.6.0 | Apache-2.0 |  |
 | @jsquash/oxipng | 2.3.0 | Apache-2.0 |  |
 | @playwright/test | 1.65.2 | Apache-2.0 | [link](git+https://github.com/microsoft/playwright.git) |

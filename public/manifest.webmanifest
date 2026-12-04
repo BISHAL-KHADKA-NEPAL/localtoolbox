@@ -4,8 +4,8 @@
   "description": "546 browser-based tools that process files locally with complete privacy.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0066cc",
+  "background_color": "#f7f5f1",
+  "theme_color": "#2b4bf2",
   "orientation": "portrait-primary",
   "icons": [
     {
