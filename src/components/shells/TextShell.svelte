@@ -163,7 +163,8 @@
       <h3>Options</h3>
       {#each meta.config.options as opt}
         <div class="option">
-          <label for={opt.key}>{opt.label}</label>
+          <!-- booleans carry their own checkbox label; a second label here would duplicate the text -->
+          {#if opt.type !== 'boolean'}<label for={opt.key}>{opt.label}</label>{/if}
           {#if opt.type === 'range'}
             <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} bind:value={optionValues[opt.key]} />
             <output>{optionValues[opt.key]}</output>
@@ -189,7 +190,9 @@
 
 <style>
   .text-shell { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
-  @media (min-width: 768px) { .text-shell { grid-template-columns: 1fr 1fr 280px; } }
+  /* main column + fixed options rail, like FileShell — a 3-column track here
+     leaves the last column empty because .text-shell only has two children */
+  @media (min-width: 768px) { .text-shell { grid-template-columns: 1fr 280px; } }
   .panes { display: grid; grid-template-columns: 1fr; gap: 1rem; }
   @media (min-width: 768px) { .panes { grid-template-columns: 1fr 1fr; } }
   .pane { display: flex; flex-direction: column; min-height: 400px; }

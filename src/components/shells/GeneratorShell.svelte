@@ -155,7 +155,8 @@
     <form class="options-form" onsubmit={(e) => { e.preventDefault(); generate(); }}>
       {#each meta.config.options as opt}
         <div class="option">
-          <label for={opt.key}>{opt.label}</label>
+          <!-- booleans carry their own checkbox label; a second label here would duplicate the text -->
+          {#if opt.type !== 'boolean'}<label for={opt.key}>{opt.label}</label>{/if}
           {#if opt.type === 'range'}
             <div class="range-wrapper">
               <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} value={optionValues[opt.key] as number} oninput={(e) => handleOptionChange(opt.key, Number((e.currentTarget as HTMLInputElement).value))} />

@@ -257,7 +257,8 @@
       <h3>Options</h3>
       {#each meta.config.options as opt}
         <div class="option">
-          <label for={opt.key}>{opt.label}</label>
+          <!-- booleans carry their own checkbox label; a second label here would duplicate the text -->
+          {#if opt.type !== 'boolean'}<label for={opt.key}>{opt.label}</label>{/if}
           {#if opt.type === 'range'}
             <input type="range" id={opt.key} min={opt.min} max={opt.max} step={opt.step || 1} bind:value={optionValues[opt.key]} />
             <output>{optionValues[opt.key]}</output>
