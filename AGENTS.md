@@ -10,7 +10,7 @@
 
 ## 0. Status / To-Do (updated after the UI/design pass — Dec 2026)
 
-**Current state: 17 live tools across 6 shells** (text 6 · pdfs 6 · business 1 · images 1 · media 1 · security 2). Phase 1 target: 25–30.
+**Current state: 18 live tools across 7 shells** (text 6 · pdfs 7 · business 1 · images 1 · media 1 · security 2). Phase 1 target: 25–30.
 
 **Done**
 - [x] Contracts: ToolMeta as **discriminated union** (`shell` literal → config type), single definition in `src/lib/registry.ts` (shells/types.ts re-exports only)
@@ -22,7 +22,8 @@
 - [x] Registry validation: folder/category mismatch, folder/slug mismatch, duplicates → build fails (unit-tested)
 - [x] Worker protocol (`src/lib/workers/protocol.ts`): run/**run-batch**/cancel/progress/result/error; static factory map in `client.ts`
 - [x] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
-- [x] **PDF tools, 6 live**: Merge (BatchShell, per-file error messages, ↑/↓ reorder), Extract / Delete / Rotate / Split (FileShell, pdf-lib in worker; Split → ZIP via client-zip), **Reorder Pages** (PageShell: pdfjs-dist ≥4.2.0 incl. CVE-2024-4367 fix, `isEvalSupported: false`, pdf.js worker + standard fonts + cmaps bundled locally, pointer-based dragging + ↑/↓ fallback, lazy thumbnails, 100-page cap — all thumbnail-shell conditions met)
+- [x] **PDF Viewer** (pdfs/viewer, **ViewerShell — 7th shell**) — pdf.js renders the current page to a devicePixelRatio-aware canvas; zoom 50–400 % + fit-width + 100 %; page nav (buttons, input, arrow/PageUp/PageDown keys); **full-document search** that indexes every page's text items (`viewer/core.ts`: char→item map, phrase search across items, match→highlight rects via the pdf.js text-layer transform math) with yellow/current-orange overlay divs. Race fixed: toolbar gated behind an "Opening PDF…" state so `addFile`'s tail can't clobber user input; teardown never throws (pdf.js destroy can). E2E 15/15 across 3 browsers, serial mode (heavy workers); privacy green.
+- [x] **PDF tools, 7 live**: Merge (BatchShell, per-file error messages, ↑/↓ reorder), Extract / Delete / Rotate / Split (FileShell, pdf-lib in worker; Split → ZIP via client-zip), **Reorder Pages** (PageShell: pdfjs-dist ≥4.2.0 incl. CVE-2024-4367 fix, `isEvalSupported: false`, pdf.js worker + standard fonts + cmaps bundled locally, pointer-based dragging + ↑/↓ fallback, lazy thumbnails, 100-page cap — all thumbnail-shell conditions met), **Viewer** (see above)
 - [x] **Text tools, 6 live**: Format JSON (TextShell; **JSON syntax highlighting** via `lib/core/json-highlight.ts` — HTML-escaped, CSP-safe token classes, 512 KB cap, opt-in via `config.language: 'json'`), Base64, URL Encode/Decode, Hash, JWT Decoder, Text Diff (TwoPaneShell)
 - [x] **Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
 - [x] **Extract Audio from Video (WAV)** — AudioContext.decodeAudioData + pure-JS 16-bit PCM WAV encoder, **main thread** (decodeAudioData is a DOM API). Caps: 200 MB file, 30 min duration, 750 MB decoded-PCM guard. MediaRecorder WebM has no duration header (PCM cap guards memory). E2E matrix 2026-12: Chromium/Chrome × MP4/WebM ✓, no-audio error ✓; WebKit fixtures not recordable (skipped).

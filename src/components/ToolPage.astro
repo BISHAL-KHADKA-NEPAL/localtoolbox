@@ -13,6 +13,7 @@ import BatchShell from '@/components/shells/BatchShell.svelte';
 import GeneratorShell from '@/components/shells/GeneratorShell.svelte';
 import PageShell from '@/components/shells/PageShell.svelte';
 import TwoPaneShell from '@/components/shells/TwoPaneShell.svelte';
+import ViewerShell from '@/components/shells/ViewerShell.svelte';
 
 interface Props {
   meta: ToolMeta;
@@ -52,6 +53,9 @@ const categoryInfo = getCategory(meta.category);
     )}
     {shell === 'twopane' && (
       <TwoPaneShell meta={meta} client:load />
+    )}
+    {shell === 'viewer' && (
+      <ViewerShell meta={meta} client:load />
     )}
   </div>
 

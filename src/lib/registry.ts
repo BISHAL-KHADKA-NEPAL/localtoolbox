@@ -13,8 +13,8 @@
 import type { CategorySlug } from '@/content/categories';
 import { z } from 'zod';
 
-/** The six shell archetypes — every tool picks exactly one. */
-export type ShellType = 'text' | 'file' | 'batch' | 'generator' | 'pages' | 'twopane';
+/** The seven shell archetypes — every tool picks exactly one. */
+export type ShellType = 'text' | 'file' | 'batch' | 'generator' | 'pages' | 'twopane' | 'viewer';
 
 /** Tool status — only 'live' tools are published. 'draft' tools exist in source but are hidden. */
 export type ToolStatus = 'draft' | 'live';
@@ -135,6 +135,13 @@ export interface TwoPaneShellConfig {
   options: readonly OptionDef[];
 }
 
+/** ViewerShell — open a PDF and read it: zoom, page nav, in-document search */
+export interface ViewerShellConfig {
+  accept: readonly string[];
+  maxFileSize: number;
+  maxFiles: number;
+}
+
 export interface ShellConfigMap {
   text: TextShellConfig;
   file: FileShellConfig;
@@ -142,6 +149,7 @@ export interface ShellConfigMap {
   generator: GeneratorShellConfig;
   pages: PageShellConfig;
   twopane: TwoPaneShellConfig;
+  viewer: ViewerShellConfig;
 }
 
 /* ------------------------------------------------------------------ */
@@ -197,8 +205,13 @@ export interface TwoPaneToolMeta extends ToolMetaBase {
   config: TwoPaneShellConfig;
 }
 
+export interface ViewerToolMeta extends ToolMetaBase {
+  shell: 'viewer';
+  config: ViewerShellConfig;
+}
+
 /** Discriminated union: `shell` literal determines the `config` type. */
-export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta | PagesToolMeta | TwoPaneToolMeta;
+export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta | PagesToolMeta | TwoPaneToolMeta | ViewerToolMeta;
 
 /** Extract the meta variant for a shell: ToolMetaFor<'file'> = FileToolMeta */
 export type ToolMetaFor<T extends ShellType> = Extract<ToolMeta, { shell: T }>;
@@ -358,6 +371,12 @@ const twoPaneConfigSchema = z.object({
   options: z.array(optionSchema),
 });
 
+const viewerConfigSchema = z.object({
+  accept: z.array(z.string()).min(1),
+  maxFileSize: z.number().int().positive(),
+  maxFiles: z.number().int().positive(),
+});
+
 export const ToolMetaSchema = z.discriminatedUnion('shell', [
   z.object({ ...baseShape, shell: z.literal('text'), config: textConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('file'), config: fileConfigSchema }),
@@ -365,6 +384,7 @@ export const ToolMetaSchema = z.discriminatedUnion('shell', [
   z.object({ ...baseShape, shell: z.literal('generator'), config: generatorConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('pages'), config: pagesConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('twopane'), config: twoPaneConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('viewer'), config: viewerConfigSchema }),
 ]);
 
 /* ------------------------------------------------------------------ */

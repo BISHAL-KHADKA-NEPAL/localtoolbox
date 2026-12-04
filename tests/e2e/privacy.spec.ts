@@ -82,6 +82,7 @@ test.describe('Privacy: No external network requests', () => {
       { category: 'pdfs', tool: 'rotate-pages', shell: 'file' },
       { category: 'pdfs', tool: 'split', shell: 'file' },
       { category: 'pdfs', tool: 'reorder-pages', shell: 'pages' },
+      { category: 'pdfs', tool: 'viewer', shell: 'viewer' },
       { category: 'security', tool: 'password', shell: 'generator' },
       { category: 'security', tool: 'uuid', shell: 'generator' },
       { category: 'media', tool: 'extract-audio', shell: 'file' },
