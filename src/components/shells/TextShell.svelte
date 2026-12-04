@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import type { TextToolMeta, TextProcessFn } from '@/lib/registry';
   import { loadProcessFn } from '@/lib/client-processes';
+  import { highlightJson } from '@/lib/core/json-highlight';
 
   interface Props {
     meta: TextToolMeta;
@@ -25,6 +26,12 @@
   // Size threshold: disable live preview for large inputs (> 1 MB)
   const LIVE_PREVIEW_THRESHOLD = 1024 * 1024; // 1 MB
   let livePreviewDisabled = $derived(inputText.length > LIVE_PREVIEW_THRESHOLD);
+
+  // Tools whose config says `language: 'json'` get token-coloured output;
+  // everything else renders plain text (highlightJson returns null > 512 KB).
+  let highlightedOutput = $derived(
+    meta.config.language === 'json' && outputText ? highlightJson(outputText) : null,
+  );
 
   // Lazy-loaded process function
   let processFn: TextProcessFn | null = null;
@@ -151,7 +158,7 @@
           <button onclick={downloadOutput} disabled={!outputText}>Download</button>
         </div>
       </div>
-      <pre class="code-output" aria-label="Output"><code>{outputText || 'Output appears here…'}</code></pre>
+      <pre class="code-output" aria-label="Output"><code>{#if highlightedOutput !== null}{@html highlightedOutput}{:else}{outputText || 'Output appears here…'}{/if}</code></pre>
       {#if livePreviewDisabled && !outputText}
         <div class="live-preview-hint">Live preview disabled for large input (&gt;1 MB). Click Process to format.</div>
       {/if}
@@ -211,6 +218,13 @@
   }
   .code-input { width: 100%; box-sizing: border-box; }
   .code-output { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  /* JSON token colours — spans are built by lib/core/json-highlight.ts, so
+     they never get Svelte's scope class and need :global. Colours are
+     theme tokens (tokens.css), defined for light and dark. */
+  .code-output :global(.tok-key) { color: var(--syntax-key); }
+  .code-output :global(.tok-str) { color: var(--syntax-string); }
+  .code-output :global(.tok-num) { color: var(--syntax-number); }
+  .code-output :global(.tok-lit) { color: var(--syntax-literal); }
   .pane-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
   .error { color: var(--color-error, #dc2626); font-size: 0.875rem; }
   .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }

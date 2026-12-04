@@ -117,6 +117,12 @@
   --success: #0f7b4f;
   --success-wash: #e6f4ec;
 
+  /* Syntax highlighting (TextShell code output) */
+  --syntax-key: #a626a4;
+  --syntax-string: #50a14f;
+  --syntax-number: #b76b01;
+  --syntax-literal: #0184bc;
+
   /* Focus */
   --focus: #2b4bf2;
 
@@ -183,6 +189,11 @@
     --success: #6ee7a8;
     --success-wash: #10231a;
 
+    --syntax-key: #c792ea;
+    --syntax-string: #89ca78;
+    --syntax-number: #f78c6c;
+    --syntax-literal: #82aaff;
+
     --focus: #8fa6ff;
 
     --dot-ink: rgba(242, 242, 245, 0.1);
@@ -216,6 +227,11 @@
   --danger-wash: #2a1614;
   --success: #6ee7a8;
   --success-wash: #10231a;
+
+  --syntax-key: #c792ea;
+  --syntax-string: #89ca78;
+  --syntax-number: #f78c6c;
+  --syntax-literal: #82aaff;
 
   --focus: #8fa6ff;
 
