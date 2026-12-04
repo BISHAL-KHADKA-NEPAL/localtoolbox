@@ -14,6 +14,7 @@ export type {
   BatchToolMeta,
   GeneratorToolMeta,
   PagesToolMeta,
+  TwoPaneToolMeta,
   ToolMetaFor,
   ToolDependencies,
   OptionDef,
@@ -28,6 +29,8 @@ export type {
   BatchShellConfig,
   GeneratorShellConfig,
   PageShellConfig,
+  TwoPaneSideConfig,
+  TwoPaneShellConfig,
   ShellConfigMap,
   ShellConfig,
   ShellProps,
@@ -36,5 +39,6 @@ export type {
   FileProcessFn,
   BatchProcessFn,
   GeneratorProcessFn,
+  TwoPaneProcessFn,
   AnyProcessFn,
 } from '@/lib/registry';

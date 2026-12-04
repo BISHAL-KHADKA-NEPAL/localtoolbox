@@ -13,8 +13,8 @@
 import type { CategorySlug } from '@/content/categories';
 import { z } from 'zod';
 
-/** The five shell archetypes — every tool picks exactly one. */
-export type ShellType = 'text' | 'file' | 'batch' | 'generator' | 'pages';
+/** The six shell archetypes — every tool picks exactly one. */
+export type ShellType = 'text' | 'file' | 'batch' | 'generator' | 'pages' | 'twopane';
 
 /** Tool status — only 'live' tools are published. 'draft' tools exist in source but are hidden. */
 export type ToolStatus = 'draft' | 'live';
@@ -121,12 +121,27 @@ export interface PageShellConfig {
   options: readonly OptionDef[];
 }
 
+/** TwoPaneShell — two text inputs → one output (diff, compare, converters) */
+export interface TwoPaneSideConfig {
+  label: string;
+  placeholder?: string;
+  language?: string;
+}
+
+export interface TwoPaneShellConfig {
+  mode: 'diff';
+  left: TwoPaneSideConfig;
+  right: TwoPaneSideConfig;
+  options: readonly OptionDef[];
+}
+
 export interface ShellConfigMap {
   text: TextShellConfig;
   file: FileShellConfig;
   batch: BatchShellConfig;
   generator: GeneratorShellConfig;
   pages: PageShellConfig;
+  twopane: TwoPaneShellConfig;
 }
 
 /* ------------------------------------------------------------------ */
@@ -177,8 +192,13 @@ export interface PagesToolMeta extends ToolMetaBase {
   config: PageShellConfig;
 }
 
+export interface TwoPaneToolMeta extends ToolMetaBase {
+  shell: 'twopane';
+  config: TwoPaneShellConfig;
+}
+
 /** Discriminated union: `shell` literal determines the `config` type. */
-export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta | PagesToolMeta;
+export type ToolMeta = TextToolMeta | FileToolMeta | BatchToolMeta | GeneratorToolMeta | PagesToolMeta | TwoPaneToolMeta;
 
 /** Extract the meta variant for a shell: ToolMetaFor<'file'> = FileToolMeta */
 export type ToolMetaFor<T extends ShellType> = Extract<ToolMeta, { shell: T }>;
@@ -224,7 +244,17 @@ export type GeneratorProcessFn = (input: {
   readonly onProgress: (progress: number) => void;
 }) => Promise<{ readonly blob: Blob; readonly mime: string; readonly meta?: Readonly<Record<string, unknown>> }>;
 
-export type AnyProcessFn = TextProcessFn | FileProcessFn | BatchProcessFn | GeneratorProcessFn;
+/** TwoPane: two text inputs → one text output (diff, compare, converters) */
+export type TwoPaneProcessFn = (input: {
+  readonly left: string;
+  readonly right: string;
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly signal: AbortSignal;
+  readonly onProgress: (progress: number) => void;
+}) => Promise<{ readonly output: string; readonly meta?: Readonly<Record<string, unknown>> }>;
+
+/** Union of all process function types */
+export type AnyProcessFn = TextProcessFn | FileProcessFn | BatchProcessFn | GeneratorProcessFn | TwoPaneProcessFn;
 
 /** Map shell type to its process function type */
 export type ProcessFnFor<T extends ShellType> = T extends 'text'
@@ -233,9 +263,11 @@ export type ProcessFnFor<T extends ShellType> = T extends 'text'
     ? FileProcessFn
     : T extends 'batch'
       ? BatchProcessFn
-      : T extends 'pages'
-        ? FileProcessFn // PageShell uses the single-file contract (order via options)
-        : GeneratorProcessFn;
+      : T extends 'twopane'
+        ? TwoPaneProcessFn
+        : T extends 'pages'
+          ? FileProcessFn // PageShell uses the single-file contract (order via options)
+          : GeneratorProcessFn;
 
 /** Props passed to every shell component (single definition, re-exported by shells/types.ts) */
 export interface ShellProps<T extends ShellType> {
@@ -313,12 +345,26 @@ const pagesConfigSchema = z.object({
   options: z.array(optionSchema),
 });
 
+const twoPaneSideSchema = z.object({
+  label: z.string().min(1),
+  placeholder: z.string().optional(),
+  language: z.string().optional(),
+});
+
+const twoPaneConfigSchema = z.object({
+  mode: z.literal('diff'),
+  left: twoPaneSideSchema,
+  right: twoPaneSideSchema,
+  options: z.array(optionSchema),
+});
+
 export const ToolMetaSchema = z.discriminatedUnion('shell', [
   z.object({ ...baseShape, shell: z.literal('text'), config: textConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('file'), config: fileConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('batch'), config: batchConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('generator'), config: generatorConfigSchema }),
   z.object({ ...baseShape, shell: z.literal('pages'), config: pagesConfigSchema }),
+  z.object({ ...baseShape, shell: z.literal('twopane'), config: twoPaneConfigSchema }),
 ]);
 
 /* ------------------------------------------------------------------ */

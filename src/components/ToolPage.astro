@@ -10,6 +10,7 @@ import FileShell from '@/components/shells/FileShell.svelte';
 import BatchShell from '@/components/shells/BatchShell.svelte';
 import GeneratorShell from '@/components/shells/GeneratorShell.svelte';
 import PageShell from '@/components/shells/PageShell.svelte';
+import TwoPaneShell from '@/components/shells/TwoPaneShell.svelte';
 
 interface Props {
   meta: ToolMeta;
@@ -47,6 +48,9 @@ const { shell } = meta;
     )}
     {shell === 'pages' && (
       <PageShell meta={meta} client:load />
+    )}
+    {shell === 'twopane' && (
+      <TwoPaneShell meta={meta} client:load />
     )}
   </div>
 
