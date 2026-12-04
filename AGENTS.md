@@ -8,46 +8,46 @@
 
 ---
 
-## 0. Status / To-Do (updated after Compress Image)
+## 0. Status / To-Do (updated after the UI/design pass — Dec 2026)
+
+**Current state: 16 live tools across 6 shells** (text 6 · pdfs 6 · images 1 · media 1 · security 2). Phase 1 target: 25–30.
 
 **Done**
 - [x] Contracts: ToolMeta as **discriminated union** (`shell` literal → config type), single definition in `src/lib/registry.ts` (shells/types.ts re-exports only)
 - [x] Dynamic route + category pages + homepage; strict CSP generated from `csp.ts` → `public/_headers` (single source of truth, prebuild hook)
-- [x] Test server (`scripts/test-server.ts`) serving `dist/` with `dist/_headers` applied; Playwright uses it
 - [x] `extract-inline-for-csp` build hook: Astro inline scripts/styles → external `/_inline/*` (islands hydrate under `script-src 'self'`; no hashes/nonces/unsafe-inline)
 - [x] Canary test: external fetch blocked + CSP violation reported (3 browsers)
-- [x] **Tool 1 live: Format JSON** (TextShell) — 13 unit + 9 E2E tests; live preview disabled >1 MB
-- [x] **Tool 2 live: Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
-- [x] **Extract Audio from Video (WAV)** (media/extract-audio) — *Pull the audio track out of a video and download it as a WAV file, decoded natively by your browser — no uploads, no server. MP3 output is not supported (WAV only).* AudioContext.decodeAudioData + pure-JS 16-bit PCM WAV encoder. **Runs on the MAIN THREAD, not in a worker** (decodeAudioData is a DOM API). Caps: 200 MB file, 30 min duration (when the container reports one), 750 MB decoded-PCM memory guard. Note: MediaRecorder-produced WebM has no duration header — probe returns non-finite and the PCM cap guards memory instead. Compatibility matrix in E2E (2026-12): Chromium+MP4 ✓, Chromium+WebM ✓, Chrome+MP4 ✓, Chrome+WebM ✓, no-audio → clear error ✓; WebKit: MediaRecorder fixtures not recordable in the test env (skipped).
-- [x] **Tool 3 live: Merge PDFs** (BatchShell, outputMode 'single', pdf-lib **in a worker**, ↑/↓ reordering; encrypted/corrupt/non-PDF skipped with clear per-file messages — never crashes; merged page count verified via download)
+- [x] Test server (`scripts/test-server.ts`) serving `dist/` with `dist/_headers` applied; Playwright uses it
 - [x] Lazy process loading (`import.meta.glob` non-eager) — each tool's process.ts is its own chunk
 - [x] Registry validation: folder/category mismatch, folder/slug mismatch, duplicates → build fails (unit-tested)
 - [x] Worker protocol (`src/lib/workers/protocol.ts`): run/**run-batch**/cancel/progress/result/error; static factory map in `client.ts`
-- [x] Safari copy fallback (select text + Ctrl/Cmd+C hint); 10 MB JSON stays responsive (Chrome)
+- [x] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
+- [x] **PDF tools, 6 live**: Merge (BatchShell, per-file error messages, ↑/↓ reorder), Extract / Delete / Rotate / Split (FileShell, pdf-lib in worker; Split → ZIP via client-zip), **Reorder Pages** (PageShell: pdfjs-dist ≥4.2.0 incl. CVE-2024-4367 fix, `isEvalSupported: false`, pdf.js worker + standard fonts + cmaps bundled locally, pointer-based dragging + ↑/↓ fallback, lazy thumbnails, 100-page cap — all thumbnail-shell conditions met)
+- [x] **Text tools, 6 live**: Format JSON (TextShell; **JSON syntax highlighting** via `lib/core/json-highlight.ts` — HTML-escaped, CSP-safe token classes, 512 KB cap, opt-in via `config.language: 'json'`), Base64, URL Encode/Decode, Hash, JWT Decoder, Text Diff (TwoPaneShell)
+- [x] **Compress Image** (FileShell, maxFiles 1, MozJPEG/OxiPNG wasm **in a static-URL Worker**, cancel + progress protocol, OPFS path for large outputs)
+- [x] **Extract Audio from Video (WAV)** — AudioContext.decodeAudioData + pure-JS 16-bit PCM WAV encoder, **main thread** (decodeAudioData is a DOM API). Caps: 200 MB file, 30 min duration, 750 MB decoded-PCM guard. MediaRecorder WebM has no duration header (PCM cap guards memory). E2E matrix 2026-12: Chromium/Chrome × MP4/WebM ✓, no-audio error ✓; WebKit fixtures not recordable (skipped).
+- [x] **Password Generator** (GeneratorShell, Web Crypto)
+- [x] Safari copy fallback (select text + Ctrl/Cmd+C hint)
+- [x] **Pagefind search + live-only sitemap**
+- [x] **Site UI**: design tokens (`tokens.css`, light + dark), self-hosted OFL fonts, theme controller with pre-paint restore + OS fallback + no-throw (`public/theme.js`, storage key `lt-theme`), header/footer/search/category nav, homepage (hero, facts strip, how-it-works, FAQ — every count registry-driven)
+- [x] **Design-review fixes (Dec 2026)**: boolean option labels deduped in all 5 shells (a11y names were "Minify instead Minify instead"); TextShell grid bug fixed (3-column template with 2 children left the 280px track empty, squeezing the panes — now `1fr 280px` like FileShell); GeneratorShell rhythm fixed (controls no longer inner-scroll and cut off options, text previews top-align and hug their content)
 
-**Next (order complete: Split ✅ → Password Generator ✅ → Extract Audio ✅ → Reorder Pages ✅)**
-- [ ] **PDF page-range parser** — shared `src/lib/core/page-ranges.ts` ("1-3, 5, 8-10" → 0-based indices; strict errors: out of range, reversed, zero/negative, garbage; dedupes + sorts)
-- [x] **Extract Pages** (`pdfs/extract-pages`) — *Pull selected pages out of a PDF into a new PDF. Enter ranges like 1-3, 5, 8-10.* FileShell, pdf-lib in worker.
-- [x] **Delete Pages** (`pdfs/delete-pages`) — *Remove pages from a PDF and download the rest. Enter ranges like 2, 5-7. Refuses to delete every page.* FileShell, pdf-lib in worker.
-- [x] **Rotate Pages** (`pdfs/rotate-pages`) — *Turn PDF pages 90°, 180°, or 270° — all pages or just a range you enter. Rotation adds to any existing rotation.* FileShell, pdf-lib in worker.
-- [x] **Split PDF** (`pdfs/split`) — *Split a PDF into separate files by page ranges, one file per page, or one file every N pages.* FileShell, pdf-lib + client-zip in worker, ZIP download.
-- [ ] **Reorder Pages** (`pdfs/reorder-pages`) — *Rearrange the pages of a PDF by dragging and dropping page thumbnails, then download the reordered file.* ⛔ BLOCKED: needs approval of the thumbnail-shell proposal below.
+**Next**
 - [ ] Image tools: enforce a **pixel-dimension limit** (reject e.g. > 12000×12000 or dimension-based memory guard before decode; configurable via meta)
 - [ ] Compress Image: add a **PNG compression test** (OxiPNG path: valid PNG output, ≤ input size, correct magic bytes)
 - [ ] Add an **offline test**: after first use of wasm tools, go offline and re-run — wasm must be served from Workbox runtime cache (CacheFirst on `*.wasm`), and assert `.wasm` files are NOT in the precache manifest
 - [ ] E2E-prove the OPFS large-output path (unit-tested only so far; needs a >64 MB output fixture or a lowered test threshold)
-- [ ] Remaining Phase 1 tools (→ 6 done: Format JSON, Compress Image, Merge PDFs, Extract/Delete/Rotate/Split Pages, Password Generator, Extract Audio). Reorder Pages next.
 - [ ] Move heavy text processing (10 MB) to a Worker → un-skip WebKit large-input test
 - [ ] WebP support for Compress Image (`@jsquash/webp`)
-- [ ] Pagefind search index + client search wiring
 - [ ] Lighthouse ≥90 audit pass; bundle-size budget check in CI
 - [ ] Sponsor banner slot (static, self-hosted); CONTRIBUTING + tool authoring guide
 - [ ] **Phase 2: verify the @ffmpeg/core licence in a scratch branch before shipping it** (official core builds may include GPL codecs via --enable-gpl/libx264; only ship a verified non-GPL build — e.g. custom --disable-gpl audio-only build)
+- [ ] Next tool candidates (max shell reuse): Regex Tester, Lorem Ipsum, Minify JS/CSS/HTML (TextShell); Images→PDF, Compress PDF (Batch/File); Color Converter, Gradient Generator, Placeholder Image (Generator); Hash/Verify File (File)
 
-**Proposal status (approved by user, with conditions)**
+**Proposal status**
 1. **ZIP output — APPROVED, SHIPPED** (`client-zip` 2.6.0, MIT, ~2 KB, streaming; `fflate` added as devDependency for test unzipping only).
-2. **Thumbnail shell — APPROVED with conditions** (pdfjs-dist pinned ≥ CVE-2024-4367 fix → use ≥ 4.2.0; `isEvalSupported: false`; pdf.js worker + standard fonts + cmaps bundled locally; pointer-based dragging (not HTML5 DnD) with ↑/↓ fallback; lazy thumbnail rendering with a page cap; license audit + CSP violation test). → Reorder Pages is LAST in the new order.
-3. ffmpeg.wasm build/license decision → see Extract Audio item when reached.
+2. **Thumbnail shell — APPROVED, SHIPPED** (every condition met — see Reorder Pages above).
+3. ffmpeg.wasm build/license decision → see the Phase 2 item above.
 
 **Known constraints**
 - WebKit OOM on 10 MB textarea processing (renderer crash) — Phase 2 worker move
