@@ -124,7 +124,7 @@
 </script>
 
 <div class="generator-shell">
-  <section class="preview-area">
+  <section class="preview-area" class:preview-area--text={meta.config.preview === 'text' && previewText !== null}>
     {#if meta.config.preview === 'canvas' || meta.config.preview === 'image'}
       {#if previewData}
         <img src={previewData} alt="Live preview" class="preview-image" />
@@ -212,7 +212,12 @@
   .copy-btn { position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.375rem 0.875rem; border: 1px solid var(--color-border, #ddd); border-radius: 4px; background: var(--color-bg, white); color: var(--color-text, #111); cursor: pointer; font-size: 0.8rem; }
   .copy-btn:hover { background: var(--color-bg-hover, #f5f5f5); }
   .preview-placeholder { color: var(--color-muted, #999); font-size: 1rem; text-align: center; padding: 2rem; }
-  .controls { background: var(--color-bg, white); border: 1px solid var(--color-border, #ddd); border-radius: 8px; padding: 1.5rem; height: fit-content; max-height: calc(100vh - 4rem); overflow-y: auto; position: sticky; top: 1.5rem; }
+  /* Text previews (e.g. passwords) top-align and hug their content instead of
+     stretching to the controls column's height — no tall empty pane. Long
+     output still scrolls inside a bounded card. */
+  .preview-area--text { align-items: flex-start; justify-content: flex-start; align-self: start; }
+  .preview-area--text .preview-text { max-height: 60vh; padding-top: 2.75rem; /* clears the floating Copy button */ }
+  .controls { background: var(--color-bg, white); border: 1px solid var(--color-border, #ddd); border-radius: 8px; padding: 1.5rem; height: fit-content; /* the page scrolls — an inner scrollbar here used to cut off the last options */ }
   .options-form { display: flex; flex-direction: column; gap: 1rem; }
   .option { display: flex; flex-direction: column; gap: 0.375rem; }
   .option label { font-weight: 500; font-size: 0.875rem; }
